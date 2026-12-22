@@ -72,6 +72,20 @@ button.lever{cursor:pointer}button.lever:disabled{filter:none}
 @keyframes reel{from{background-position:0 0;padding-bottom:16px}to{padding-top:16px}}
 .spin .late,.spin #top .chip b{visibility:hidden}
 .note:empty{display:none}.note{color:var(--gold);font-weight:600}
+#quick{color-scheme:dark;position:absolute;left:calc(var(--edge) + 8px);right:calc(var(--edge) + 8px);bottom:calc(100% + 6px);z-index:4;display:flex;flex-wrap:wrap;gap:7px;padding:11px;max-height:min(56vh,420px);overflow-y:auto;overscroll-behavior:contain;background:var(--wall);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;animation:unfold .16s ease-out;transform-origin:20% 100%}
+#chat #quick button{border-radius:10px;padding:9px 13px;font-size:15px;font-weight:600;text-align:left;background:var(--paper);color:var(--ink)}
+#chat #quick .set{background:#1f6054;color:var(--text)}
+.qrow{display:flex;gap:6px;align-items:center;padding:5px 6px 5px 12px;margin-top:6px;background:var(--panel);border-radius:10px;font-size:16px}
+.qrow span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.qrow button{flex:none;width:40px;height:40px;padding:0;font-size:18px;box-shadow:none}
+.qadd{display:flex;gap:8px;margin:12px 0 4px}.qadd input{flex:1;min-width:0;width:auto}
+.mission{flex-basis:100%;width:max-content;max-width:640px;flex:0 1 auto;margin:0 auto;padding:4px 14px;background:#3b1450;color:var(--text);border:2px solid #b06ae0;border-radius:12px;box-shadow:none;font-size:15px;font-weight:600;line-height:1.3;text-align:center}
+.mission b{color:#ffd9ff}.mission.off b{filter:blur(8px)}
+.mission.fan{text-align:left;max-height:92px;overflow-y:auto;font-size:13px}
+.spin .mission{visibility:hidden}
+.shelf{font-size:13px;letter-spacing:-1px;white-space:nowrap}
+.allin{animation:stamp .4s cubic-bezier(.2,1.6,.5,1)}
+body[data-phase=bank] #stage{background:radial-gradient(ellipse 60% 62% at var(--cx,50%) 40%,#d2502c 0,#7c1a1f 48%,transparent 100%),repeating-linear-gradient(90deg,transparent 0 58px,#0003 58px 60px),#3a0c14}
 .land{animation:turn 14s linear infinite}
 @keyframes turn{to{transform:translateX(-84px)}}
 #langs{position:fixed;right:10px;bottom:70px;z-index:10;width:178px;padding:8px;display:grid;gap:4px;background:var(--paper);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:88% 100%;animation:unfold .18s ease-out}
@@ -180,6 +194,7 @@ td{padding:7px 16px;text-align:left;overflow-wrap:anywhere}td:last-child{text-al
  body:has(#chat:not([hidden])){--cx:36%}
  body #top,body #net{grid-column:1/-1}
  #chat{grid-row:3;grid-column:2;align-self:end;padding:0 calc(var(--edge) + 6px) 24px 0}
+ #quick{left:-150px;right:calc(var(--edge) + 6px)}
  #chat:not([hidden]) #log{height:240px}
 }
 body[data-phase=reveal] #app{gap:8px;padding-top:4px;padding-bottom:10px}
@@ -343,9 +358,12 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  table{font-size:16px}td{padding:5px 13px}
  .podium svg{width:min(100%,78px)}
  #chat{position:fixed;inset:auto 0 var(--kb,0px);z-index:5;display:flex;flex-direction:column;max-width:none;padding:0 8px var(--safe);background:var(--wall2);border-top:2px solid var(--line)}
- #react{order:3;gap:5px;padding:6px 52px 6px 0;height:var(--bar)}
+ #react{order:3;gap:4px;padding:6px 52px 6px 0;height:var(--bar)}
  #react button{min-width:0;padding:0;font-size:22px}
  #ct{display:block}
+ #quick{left:8px;right:8px;bottom:calc(100% + 4px)}
+ .mission{display:block;max-width:calc(100% - 20px);margin:2px auto 0;padding:3px 10px;font-size:13px}
+ .players .chip .shelf{grid-column:1/-1;font-size:11px;text-align:center}
  #react #ct{flex:1.25;background:#1f6054}
  #chat.open #ct{background:var(--gold)}
  #log{height:calc(var(--vh,100dvh)*.4);margin-top:8px;overscroll-behavior:contain}
@@ -385,6 +403,11 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  .crate.open .loot{transform:translate(-50%,-66px) scale(1)}
  .items .big{font-size:19px}
  .hero .row:last-of-type{padding-right:102px}
+ .hand{position:sticky;bottom:calc(var(--bar) + 118px + var(--safe));z-index:3}.hand:has(.small){background:var(--wall);border-radius:12px;padding:6px}
+ .mission span{display:none}body[data-phase=bid] .mission:not(.fan){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-phase=bid]:has(.mission) #app{gap:5px;padding-top:3px}body[data-phase=bid]:has(.mission) .price{font-size:42px}body[data-phase=bid]:has(.mission) .bar{height:11px}
+ .hero .rules li:not(:first-child){display:none}.hero .rules{padding:0;list-style:none;text-align:center}
+ #chat #quick{gap:6px;padding:9px}#chat #quick button{font-size:14px;padding:8px 10px}
  .crowd:has(.seat:nth-child(5)){flex-wrap:nowrap;width:100%}
  .crowd:has(.seat:nth-child(5)) .seat{flex:1;min-width:0;width:auto;font-size:0}
  .crowd:has(.seat:nth-child(5)) .seat svg{width:100%;max-width:46px}
@@ -419,16 +442,22 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 "use strict";
-const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, PULL=20, FREEZE=3000;
+const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, PULL=20, SHOWDOWN=9, TASKPAY=400, SETPAY=500, FREEZE=3000;
 // LOCK: відбиток ключа, його вписує build.ps1. Сам ключ є лише в посиланні та у файлі key.txt, якого немає в репозиторії
 const LOCK="63d8691d324172418c8c668f2bfc16862db58e64baab6eec18bed2efd933e82c";
-const PREFIX="liars-auction-ua8-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣",potato:"🥔",shield:"🛡️",spy:"👀",rush:"⏰",mask:"🎭",insure:"🧯"}, REACT=["🍅","🌹","🤡","👏","😱"];
+const PREFIX="liars-auction-ua9-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️",bank:"🔥"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣",potato:"🥔",shield:"🛡️",spy:"👀",rush:"⏰",mask:"🎭",insure:"🧯"}, REACT=["🍅","🌹","🤡","👏","😱"];
 // v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
 const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
 ["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10],
 ["🧸",150],["👑",100],["🛸",950],["🥚",1100],["🎸",50],["🗿",650],["🧻",800],["🥒",0],["📱",-100],["🪑",-50],["🎻",1150],["🦆",500],["🪳",-250],["🧃",-150],["🖼️",750],["🏆",100],["🪙",900],["🌵",-200],["🧨",-350],["🍕",400],["🔑",300],["🕶️",350],["🐉",-450],
 ["🪞","mirror"],["🎰","slot"],["🐷","pig"],["🎲","dice"],["🧲","magnet"],["🏷️","back"],["🎉","party"],["🧚","poor"],["⚖️","sue"]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
+// «Ва-банк» буває лише останнім раундом «Хаосу», тож випадково не випадає
+const RANDOM_EV=Object.keys(EV).filter(k=>k!=="bank");
+// Режим «Хаос». Типи мають лише звичайні предмети; TASKS: скільки разів треба виконати дію
+const KINDS={gem:"💎",food:"🍕",pet:"🐶",tech:"🤖",junk:"🗑️"};
+Object.entries({gem:[0,3,15,22,25,29,34,38,39,40,45],food:[6,8,31,37,43],pet:[9,10,24,27,35,36,46],tech:[2,11,12,26,32,44],junk:[1,4,5,7,13,14,16,20,23,28,30,33,41,42]}).forEach(([k,a])=>a.forEach(i=>ITEMS[i].kind=k));
+const TASKS={junk:1,lie:2,cheap:1,rich:1,guess:2,special:1,high:1,low:1,cards:2,pass:3,profit:1};
 const $=id=>document.getElementById(id), app=$("app"), topBar=$("top");
 let peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
@@ -489,7 +518,7 @@ function hostRoom(){
   const p=peer=new Peer(ROOMS+room);
   p.on("open",()=>{
     net(""); if(H) return;
-    H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
+    H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",mode:"simple",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
     beats=[setInterval(hostTick,100),setInterval(hostPing,3000)]; leave=closeRoom; sync();
   });
   p.on("connection",c=>wire(c)); revive(p);
@@ -579,6 +608,8 @@ function react(p,m){
   const now=Date.now(); if(!Number.isInteger(m.e)||!REACT[m.e]||now-(p.reactAt||0)<250) return;
   p.reactAt=now; all({t:"react",e:m.e});
 }
+// Колекцію за два кола не зібрати, тож «Хаос» типово довший
+const laps=()=>H.mode==="chaos"?3:2, mult=()=>({double:2,bank:3})[H.ev]||1;
 // Повертає true, якщо стан змінився і його треба розіслати
 function act(i,m){
   const host=i===0, ins=i===H.insider, p=H.p[i], ph=H.phase, now=Date.now();
@@ -586,9 +617,13 @@ function act(i,m){
   case "chat":{
     const text=String(m.text||"").trim().slice(0,160);
     if(text&&now-(p.chatAt||0)>=400){p.chatAt=now;all({t:"chat",name:p.name,text})} return false}
+  case "quick": if(Number.isInteger(m.q)&&QUICK[m.q]&&now-(p.chatAt||0)>=400){p.chatAt=now;all({t:"chat",name:p.name,q:m.q})} return false;
   case "react": react(p,m); return false;
   case "look": if(ph!=="lobby"||!okLook(m.av,m.hat)) return false; p.av=m.av;p.hat=m.hat; return true;
-  case "size": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<Math.max(2,H.p.length)||m.n>MAX) return false; if(H.rounds===H.size*2) H.rounds=m.n*2; H.size=m.n; return true;
+  case "size": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<Math.max(2,H.p.length)||m.n>MAX) return false; if(H.rounds===H.size*laps()) H.rounds=Math.min(MAXR,m.n*laps()); H.size=m.n; return true;
+  case "mode":{
+    if(!host||ph!=="lobby"||!["simple","chaos"].includes(m.k)||m.k===H.mode) return false;
+    const usual=H.rounds===H.size*laps(); H.mode=m.k; if(usual) H.rounds=H.size*laps(); return true}
   case "rounds": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<1||m.n>MAXR) return false; H.rounds=m.n; return true;
   case "watch": if(host&&ph==="lobby") openWatch(); return false;
   case "start":
@@ -596,7 +631,8 @@ function act(i,m){
     H.round=-1;H.insider=-1;H.deck=[];H.opts=null;H.total=H.rounds;
     // Удвох торгуватися ні з ким, тож додаємо бота. Інсайдером він не буває
     if(H.size===2) H.p.push({name:"Bot",bot:true,conn:null,on:true,av:8,hat:0});
-    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,cards:shuffle(Object.keys(CARDS)).slice(0,2),st:{fooled:0,right:0,wrong:0,best:0,worst:0}}));
+    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,shelf:{},task:null,cards:shuffle(Object.keys(CARDS)).slice(0,2),st:{fooled:0,right:0,wrong:0,best:0,worst:0,tasks:0}}));
+    if(H.mode==="chaos") H.p.forEach(newTask);
     nextRound(); return true;
   case "hint": case "ready":
     if(!ins||ph!=="peek") return false;
@@ -621,7 +657,7 @@ function act(i,m){
   case "seal": if(ph!=="bid"||H.ev!=="blind"||ins||!Number.isInteger(m.to)||m.to%50||m.to<0||m.to>p.money) return false; H.sealed[i]={to:m.to,at:now}; return true;
   case "card": if(playCard(i,m.k,m.to)) return true; if(ph==="bid"){const no={t:"cant"};if(p.conn&&p.conn.open)p.conn.send(no);else if(host)incoming(no)} return false;
   case "pull": if(ph!=="reveal"||!H.wait||i!==H.lead) return false; settle(); return true;
-  case "next": if(!host||ph!=="reveal"||H.wait) return false; nextRound(); return true;
+  case "next": if(!host||!["reveal","bank"].includes(ph)||H.wait) return false; nextRound(); return true;
   case "lobby": if(!host||ph!=="end") return false; H.p=H.p.filter(p=>p.on&&!p.bot);H.insider=-1;H.ev="";phase("lobby",0); return true;
   }
   return false;
@@ -652,7 +688,7 @@ function playCard(i,k,to){
   const spend=()=>{H.used[i]=true;p.cards.splice(p.cards.indexOf(k),1);return true};
   if(SOLO.includes(k)){
     if(k==="rush"){if(H.end-Date.now()<3500) return false; H.end=Date.now()+3000;all({t:"card",k,i})}
-    else if(k==="spy"){const s=H.items.reduce((n,x)=>n+(x.v||0),0)*(H.ev==="double"?2:1); H.spy[i]=H.items.some(x=>x.fx)?"spyFx":s>=500?"spyHi":"spyLo"}
+    else if(k==="spy"){const s=H.items.reduce((n,x)=>n+(x.v||0),0)*mult(); H.spy[i]=H.items.some(x=>x.fx)?"spyFx":s>=500?"spyHi":"spyLo"}
     else{H.on[k][i]=true; if(k==="mask") all({t:"card",k})}
     return spend();
   }
@@ -674,18 +710,22 @@ function hostTick(){
   if(H.fresh&&now-(H.freshAt||0)>400){H.fresh=false;H.freshAt=now;sync()}
   if(H.phase==="talk"){const q=H.qs.find(q=>!q.ans); if(q&&now>=q.end){answer(q,"hush");return sync()}}
   if(!H.end||now<H.end) return;
-  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else if(H.wait) settle(); else return;
+  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else if(H.phase==="bank") nextRound(); else if(H.wait) settle(); else return;
   sync();
 }
+const last=()=>H.mode==="chaos"&&H.total>1&&H.round===H.total-1;
 function pickEvent(){
+  if(last()){H.opts=null;return "bank"}
   const n={}; H.w.forEach(w=>{if(w.ov)n[w.ov]=(n[w.ov]||0)+1;w.ov=""});
   const top=Math.max(0,...Object.values(n)); H.opts=null;
   if(top) return pick(Object.keys(n).filter(k=>n[k]===top));
-  return H.round>0&&Math.random()<.5?pick(Object.keys(EV)):"";
+  return H.round>0&&Math.random()<.5?pick(RANDOM_EV):"";
 }
 function draw(){if(!H.deck.length)H.deck=shuffle([...ITEMS]);return H.deck.pop()}
 function nextRound(){
   if(H.round+1>=H.total){H.insider=-1;H.ev="";H.titles=titles();return phase("end",0)}
+  // Перед «Ва-банком» усі бачать, хто на якому місці
+  if(H.mode==="chaos"&&H.total>1&&H.round+2===H.total&&H.phase!=="bank"){H.ev="";return phase("bank",SHOWDOWN)}
   H.round++; if(H.round>0) H.p.forEach(p=>p.money+=PAY);
   if(H.round>0&&H.round%3===0) H.p.forEach(p=>{if(p.cards.length<3)p.cards.push(pick(Object.keys(CARDS).filter(k=>!p.cards.includes(k))))});
   do H.insider=(H.insider+1)%H.p.length; while(!H.p[H.insider].on||H.p[H.insider].bot);
@@ -724,12 +764,12 @@ function sold(){
   const p=H.p[H.lead];
   if(!p||!H.items.some(x=>x.fx==="slot")) return settle();
   // Автомат чекає, доки покупець смикне ричаг. Результату ще немає ні в кого; якщо покупця немає, ричаг спрацює сам
-  H.wait=true; H.last={wait:true,hint:H.hint,truth:H.truth,price:H.price,lead:H.lead,items:H.items,m:H.ev==="double"?2:1,seller:H.seller,reward:reward()};
+  H.wait=true; H.last={wait:true,hint:H.hint,truth:H.truth,price:H.price,lead:H.lead,items:H.items,m:mult(),seller:H.seller,reward:reward()};
   phase("reveal",p.bot||!p.on?3:PULL);
 }
 const reward=()=>H.seller?Math.round(H.price/2):Math.max(0,400-Math.round(H.price/2));
 function settle(){
-  const {price,lead,truth}=H, m=H.ev==="double"?2:1, before=H.p.map(p=>p.money), ins=H.p[H.insider]; let items=H.items, insured=0;
+  const {price,lead,truth}=H, m=mult(), before=H.p.map(p=>p.money), ins=H.p[H.insider]; let items=H.items, insured=0;
   if(lead>=0){
     const b=H.p[lead]; b.money-=price; items=items.map(it=>useItem(it,b,price,m,ins,before[lead]===Math.min(...before)));
     if(H.on.insure[lead]&&b.money<before[lead]){insured=Math.round((before[lead]-b.money)/2);b.money+=insured}
@@ -740,26 +780,50 @@ function settle(){
   if(truth!==null) for(const [i,yes] of Object.entries(H.votes)){
     const p=H.p[i]; if(yes===truth){p.money+=VOTE;p.st.right++}else{p.st.wrong++;ins.money+=FOOL;ins.st.fooled++}
   }
-  H.last={hint:H.hint,truth,price,lead,items,m,insured,seller:H.seller,reward:paid,pulled:!!H.wait,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
-  H.wait=false; H.opts=H.w.length&&H.round+1<H.total?shuffle(Object.keys(EV)).slice(0,3):null;
+  const extra=H.mode==="chaos"?chaos(price,lead,deal):{};
+  H.last={...extra,hint:H.hint,truth,price,lead,items,m,insured,seller:H.seller,reward:paid,pulled:!!H.wait,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
+  H.wait=false; H.opts=H.w.length&&H.round+1<H.total&&!(H.mode==="chaos"&&H.round+2===H.total)?shuffle([...RANDOM_EV]).slice(0,3):null;
   phase("reveal",0);
+}
+function newTask(p){if(!p.bot)p.task={k:pick(Object.keys(TASKS).filter(k=>!p.task||k!==p.task.k)),n:0}}
+// Полиці й таємні завдання: рахуються раз, коли раунд уже розрахований
+function chaos(price,lead,deal){
+  const sets=[], tasks=[], yes=Object.values(H.votes).filter(x=>x).length;
+  if(lead>=0) for(const {kind} of H.items) if(kind){
+    const p=H.p[lead], s=p.shelf; s[kind]=(s[kind]||0)+1;
+    if(s[kind]===3){delete s[kind];p.money+=SETPAY;sets.push({i:lead,k:kind})}
+  }
+  H.p.forEach((p,i)=>{
+    const t=p.task; if(!t) return;
+    const won=lead===i, ins=i===H.insider;
+    t.n+=Number({
+      junk:won&&H.items.some(x=>x.v<0), lie:ins&&H.truth===false?yes:0, cheap:won&&price<200, rich:won&&price>=600,
+      guess:H.truth!==null&&H.votes[i]===H.truth, special:won&&H.items.some(x=>x.fx), high:ins&&price>=500, low:ins&&price<=100,
+      cards:!!H.used[i], pass:won?-t.n:!ins, profit:won&&deal>=500
+    }[t.k]);
+    if(t.n<TASKS[t.k]) return;
+    p.money+=TASKPAY; p.st.tasks++; tasks.push({i,k:t.k}); newTask(p);
+  });
+  return {sets,tasks};
 }
 function titles(){
   const out=[], best=(k,f)=>{const top=Math.max(...H.p.map(f)); if(top>0) out.push({k,i:H.p.findIndex(p=>f(p)===top),n:top})};
-  best("tLiar",p=>p.st.fooled); best("tNaive",p=>p.st.wrong); best("tSleuth",p=>p.st.right); best("tShark",p=>p.st.best); best("tJunk",p=>-p.st.worst);
+  best("tLiar",p=>p.st.fooled); best("tNaive",p=>p.st.wrong); best("tSleuth",p=>p.st.right); best("tShark",p=>p.st.best); best("tJunk",p=>-p.st.worst); best("tTask",p=>p.st.tasks);
   return out;
 }
 // Кожен отримує лише те, що йому можна знати. w: глядач, він бачить ящик, але не код гравців
 function viewFor(i,w){
   const ph=H.phase, now=Date.now(), me=H.p[i], live=["peek","talk","bid"].includes(ph);
-  const v={phase:ph,me:i,room:w?H.watch:room,round:H.round,total:H.total,rounds:H.rounds,size:H.size,insider:H.insider,price:H.price,lead:H.lead,span:H.span||0,ev:H.ev,fans:H.w.length,
-    left:H.end?Math.max(0,H.end-now):0,p:H.p.map(p=>({name:p.name,money:p.money,on:p.on,av:p.av,hat:p.hat,bot:!!p.bot,fz:Math.max(0,(p.frozen||0)-now)}))};
+  const v={phase:ph,mode:H.mode,me:i,room:w?H.watch:room,round:H.round,total:H.total,rounds:H.rounds,size:H.size,insider:H.insider,price:H.price,lead:H.lead,span:H.span||0,ev:H.ev,fans:H.w.length,
+    left:H.end?Math.max(0,H.end-now):0,p:H.p.map(p=>({name:p.name,money:p.money,on:p.on,av:p.av,hat:p.hat,bot:!!p.bot,sh:p.shelf||{},fz:Math.max(0,(p.frozen||0)-now)}))};
   if(i===0) v.watch=H.watch;
   if(!w&&ph!=="lobby"&&ph!=="end") v.cards=me.cards;
+  // Завдання знає лише той, хто його отримав, і глядачі
+  if(H.mode==="chaos"&&ph!=="lobby"&&ph!=="end"){if(w)v.tasks=H.p.map((p,i)=>({i,...p.task})).filter(t=>t.k);else v.task=me.task}
   // Лідера в масці бачить лише він сам
   if(ph==="bid"&&H.lead>=0&&H.lead!==i&&H.on.mask[H.lead]) v.lead=-2;
   if(ph==="talk"||ph==="bid") v.hint=H.hint;
-  if(live&&(w||i===H.insider)) v.secret={items:H.ev==="fog"&&!w?null:H.items,m:H.ev==="double"?2:1,seller:H.seller,truth:H.truth};
+  if(live&&(w||i===H.insider)) v.secret={items:H.ev==="fog"&&!w?null:H.items,m:mult(),seller:H.seller,truth:H.truth};
   if(ph==="talk"){
     v.canVote=H.truth!==null; v.votes=Object.keys(H.votes).length;
     if(!w){v.vote=H.votes[i];v.canDet=me.det;v.det=H.det[i];v.asked=H.qs.some(q=>q.i===i)}
@@ -1068,6 +1132,58 @@ ruMine:["Твої картки зараз","Your cards right now","Deine Karten"
 ruItems:["Особливі предмети","Special items","Besondere Gegenstände","Objets spéciaux","Przedmioty specjalne","特殊物品"]
 };
 for(const [k,a] of Object.entries(MORE2)) ["uk","en","de","fr","pl","zh"].forEach((l,i)=>I18N[l][k]=a[i]);
+/* ===== Переклади: швидкий чат і режим «Хаос». Порядок: uk, en, de, fr, pl, zh ===== */
+const MORE3={
+quick:["Швидкий чат","Quick chat","Schnellchat","Chat rapide","Szybki czat","快捷聊天"],
+qSet:["Налаштувати","Customize","Anpassen","Personnaliser","Dostosuj","自定义"],
+qHelp:["Ці фрази надсилаються одним натиском на ⚡. Готові фрази кожен бачить своєю мовою, меми й власні фрази не перекладаються.","Send these with one tap on ⚡. Everyone sees the built-in phrases in their own language. Memes and your own phrases aren't translated.","Über ⚡ schickst du sie mit einem Tipp ab. Fertige Sätze sieht jeder in seiner Sprache. Memes und eigene Sätze werden nicht übersetzt.","Envoie ces phrases d'un geste avec ⚡. Chacun voit les phrases prêtes dans sa langue. Les mèmes et tes propres phrases ne sont pas traduits.","Wysyłasz je jednym dotknięciem ⚡. Gotowe teksty każdy widzi w swoim języku. Memy i własne teksty nie są tłumaczone.","点 ⚡ 一键发送。内置短语会以每个人的语言显示，梗和自定义短语不翻译。"],
+qPanel:["На панелі:","On the panel:","Im Panel:","Dans le panneau :","Na panelu:","面板上："],
+qMore:["Інші фрази","Other phrases","Weitere Sätze","Autres phrases","Inne teksty","其他短语"],
+qPh:["Твоя фраза","Your own phrase","Dein eigener Satz","Ta propre phrase","Twój własny tekst","你自己的短语"],
+qAdd:["Додати","Add","Hinzufügen","Ajouter","Dodaj","添加"],
+qReset:["Скинути","Reset","Zurücksetzen","Réinitialiser","Resetuj","重置"],
+qUp:["Вище","Move up","Nach oben","Monter","Wyżej","上移"],
+qDown:["Нижче","Move down","Nach unten","Descendre","Niżej","下移"],
+qOff:["Прибрати з панелі","Remove from panel","Aus dem Panel nehmen","Retirer du panneau","Usuń z panelu","从面板移除"],
+qOn:["Додати на панель","Add to panel","Ins Panel","Ajouter au panneau","Dodaj do panelu","加到面板"],
+qDel:["Видалити фразу","Delete phrase","Satz löschen","Supprimer la phrase","Skasuj tekst","删除短语"],
+qFull:["На панелі вже {0} фраз. Прибери якусь, щоб додати нову.","The panel already has {0} phrases. Remove one to add another.","Im Panel sind schon {0} Sätze. Nimm einen heraus, um Platz zu schaffen.","Le panneau contient déjà {0} phrases. Retires-en une pour en ajouter une autre.","Na panelu jest już {0} tekstów. Usuń jakiś, żeby dodać nowy.","面板上已有 {0} 条短语，先移除一条再添加。"],
+mode:["Режим гри","Game mode","Spielmodus","Mode de jeu","Tryb gry","游戏模式"],
+mSimple:["Простий","Simple","Einfach","Simple","Prosty","普通"],
+mSimpleD:["Класична гра: підказки, торги, події та картки.","The classic game: hints, bidding, events and cards.","Das klassische Spiel: Hinweise, Gebote, Ereignisse und Karten.","Le jeu classique : indices, enchères, événements et cartes.","Klasyczna gra: podpowiedzi, licytacja, wydarzenia i karty.","经典玩法：提示、竞拍、事件和卡牌。"],
+mChaos:["Хаос","Chaos","Chaos","Chaos","Chaos","混乱"],
+mChaosD:["Плюс таємні завдання, колекції та останній раунд «Ва-банк».","Adds secret missions, collections and an All-in final round.","Dazu geheime Aufträge, Sammlungen und das Finale „Alles oder nichts“.","Avec missions secrètes, collections et une dernière manche « Tapis ».","Do tego tajne zadania, kolekcje i ostatnia runda „Va banque”.","另加秘密任务、收藏和“全押”最终轮。"],
+bank:["Ва-банк","All in","Alles oder nichts","Tapis","Va banque","全押"],
+bankD:["Останній раунд: усе в ящику діє втричі сильніше","Final round: everything in the crate counts triple","Letzte Runde: Alles in der Kiste zählt dreifach","Dernière manche : tout dans la caisse compte triple","Ostatnia runda: wszystko w skrzyni liczy się potrójnie","最终轮：箱子里的一切效果变为三倍"],
+bankGo:["Починаємо!","Let's go!","Los geht's!","C'est parti !","Zaczynamy!","开始！"],
+task:["Таємне завдання","Secret mission","Geheimer Auftrag","Mission secrète","Tajne zadanie","秘密任务"],
+taskHide:["Натисни, щоб сховати або показати завдання","Press to hide or show your mission","Drücken, um den Auftrag zu verbergen oder zu zeigen","Appuie pour cacher ou afficher ta mission","Naciśnij, żeby ukryć lub pokazać zadanie","点击隐藏或显示任务"],
+taskDone:["{0} виконує таємне завдання: «{1}»","{0} completes a secret mission: “{1}”","{0} erfüllt einen geheimen Auftrag: „{1}“","{0} accomplit une mission secrète : « {1} »","{0} wykonuje tajne zadanie: „{1}”","{0}完成了秘密任务：“{1}”"],
+tk_junk:["Купи предмет із мінусовою вартістю","Buy an item with negative value","Kaufe einen Gegenstand mit negativem Wert","Achète un objet de valeur négative","Kup przedmiot o ujemnej wartości","买下一件负价值的物品"],
+tk_lie:["Хай у твою брехню повірять двічі","Get your lies believed twice","Deine Lügen werden zweimal geglaubt","Fais croire deux fois à tes mensonges","Niech ktoś dwa razy uwierzy w twoje kłamstwo","让你的谎话被相信两次"],
+tk_cheap:["Виграй торги дешевше ніж за 200","Win an auction for less than 200","Gewinne eine Auktion für weniger als 200","Gagne une enchère à moins de 200","Wygraj licytację za mniej niż 200","以低于 200 的价格赢得竞拍"],
+tk_rich:["Купи ящик за 600 або дорожче","Buy a crate for 600 or more","Kaufe eine Kiste für 600 oder mehr","Achète une caisse à 600 ou plus","Kup skrzynię za 600 lub więcej","以 600 或更高的价格买下箱子"],
+tk_guess:["Двічі вгадай, правда підказка чи брехня","Guess truth or lie correctly twice","Errate zweimal richtig: Wahrheit oder Lüge","Devine deux fois si l'indice est vrai ou faux","Dwa razy zgadnij: prawda czy kłamstwo","猜对两次提示的真假"],
+tk_special:["Купи предмет з особливим ефектом","Buy an item with a special effect","Kaufe einen Gegenstand mit besonderem Effekt","Achète un objet à effet spécial","Kup przedmiot z efektem specjalnym","买下一件有特殊效果的物品"],
+tk_high:["Коли ти Інсайдер, хай ящик куплять за 500 або дорожче","As the Insider, get the crate sold for 500 or more","Als Insider: Die Kiste geht für 500 oder mehr weg","Quand tu es l'Initié, fais vendre la caisse à 500 ou plus","Gdy znasz sekret skrzyni, niech pójdzie za 500 lub więcej","当知情人时，让箱子以 500 或更高价成交"],
+tk_low:["Коли ти Інсайдер, хай за ящик дадуть не більше ніж 100","As the Insider, keep the price at 100 or less","Als Insider: Der Preis bleibt bei höchstens 100","Quand tu es l'Initié, que le prix ne dépasse pas 100","Gdy znasz sekret skrzyni, niech cena nie przekroczy 100","当知情人时，让价格不超过 100"],
+tk_cards:["Зіграй картки у двох раундах","Play cards in two rounds","Spiele in zwei Runden Karten","Joue des cartes pendant deux manches","Zagraj karty w dwóch rundach","在两个回合里使用卡牌"],
+tk_pass:["Тричі поспіль торгуйся й не купи ящик","Get through three auctions in a row without buying","Überstehe drei Auktionen in Folge ohne Kauf","Passe trois enchères de suite sans acheter","Przetrwaj trzy licytacje z rzędu bez zakupu","连续三次竞拍都不买下箱子"],
+tk_profit:["Зароби 500 або більше на одному ящику","Earn 500 or more from a single crate","Verdiene 500 oder mehr an einer Kiste","Gagne 500 ou plus avec une seule caisse","Zarób 500 lub więcej na jednej skrzyni","靠一个箱子赚 500 或更多"],
+k_gem:["Скарби","Treasures","Schätze","Trésors","Skarby","珍宝"],
+k_food:["Їжа","Food","Essen","Nourriture","Jedzenie","食物"],
+k_pet:["Звірі","Animals","Tiere","Animaux","Zwierzęta","动物"],
+k_tech:["Техніка","Gadgets","Technik","Gadgets","Technika","科技"],
+k_junk:["Мотлох","Junk","Krempel","Bric-à-brac","Graty","破烂"],
+shelf:["Полиця: {0}","Shelf: {0}","Regal: {0}","Étagère : {0}","Półka: {0}","收藏架：{0}"],
+setDone:["{0} збирає колекцію «{1}»","{0} completes the “{1}” collection","{0} vollendet die Sammlung „{1}“","{0} complète la collection « {1} »","{0} zbiera kolekcję „{1}”","{0}集齐了“{1}”收藏"],
+tTask:["Таємний агент","Secret agent","Geheimagent","Agent secret","Tajny agent","秘密特工"],
+ruChaos:["Режим «Хаос»","Chaos mode","Modus „Chaos“","Mode « Chaos »","Tryb „Chaos”","混乱模式"],
+ruTask:["Завдання бачиш лише ти. Виконаєш і отримаєш +{0} та нове завдання.","Only you see your mission. Complete it to get +{0} and a new one.","Nur du siehst deinen Auftrag. Erfüllst du ihn, gibt es +{0} und einen neuen.","Toi seul vois ta mission. Accomplis-la pour gagner +{0} et en recevoir une autre.","Zadanie widzisz tylko ty. Za wykonanie dostajesz +{0} i nowe zadanie.","任务只有你能看到。完成后得 +{0} 并获得新任务。"],
+ruSet:["Колекції","Collections","Sammlungen","Collections","Kolekcje","收藏"],
+ruSetD:["Куплене лишається на твоїй полиці. Три звичайні предмети одного типу дають +{0}.","What you buy stays on your shelf. Three ordinary items of one type give +{0}.","Gekauftes bleibt in deinem Regal. Drei normale Gegenstände einer Art bringen +{0}.","Tes achats restent sur ton étagère. Trois objets ordinaires du même type rapportent +{0}.","Zakupy zostają na twojej półce. Trzy zwykłe przedmioty jednego typu dają +{0}.","买到的东西留在你的收藏架上。集齐三件同类普通物品得 +{0}。"]
+};
+for(const [k,a] of Object.entries(MORE3)) ["uk","en","de","fr","pl","zh"].forEach((l,i)=>I18N[l][k]=a[i]);
 /* ===== Звук ===== */
 // Гучність музики та ефектів окремо, від 0 до 100, запам'ятовується на пристрої
 const vol={music:35,fx:70}, before={music:35,fx:70};
@@ -1116,7 +1232,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 const SONG=[[45,"m"],[45,"m"],[50,"m"],[45,"m"],[41,"M"],[40,"7"],[45,"m"],[40,"7"]], CH={m:[0,3,7,10],M:[0,4,7,11],7:[0,4,7,10]};
 // Мелодія: на яких вісімках звучить яка нота акорду
 const TUNE=[[[0,2],[3,1],[4,2],[6,3]],[[1,2],[2,1],[5,0]],[[0,2],[3,1],[4,2],[7,3]],[[2,0]],[[0,3],[2,2],[3,1],[6,2]],[[0,1],[3,2],[5,3]],[[0,0],[3,2],[6,1]],[[1,3],[2,2],[3,1]]];
-const MOOD={peek:{bpm:96,sneak:1},talk:{bpm:100,sneak:1},bid:{bpm:152,rush:1},end:{bpm:126}};
+const MOOD={peek:{bpm:96,sneak:1},talk:{bpm:100,sneak:1},bid:{bpm:152,rush:1},bank:{bpm:140,rush:1},end:{bpm:126}};
 const hz=m=>440*Math.pow(2,(m-69)/12);
 let step=0, nextAt=0;
 function playStep(t,mood,beat){
@@ -1285,13 +1401,71 @@ helpBtn.onclick=()=>{
   d.append(el("h2",{},L("rules")),line("🏆","",L("ruGoal",START)),...mine,
     part("ruRound",...["🎩","🤔","🔨","📦"].map((x,i)=>line(x,"",L("ru"+(i+1))))),
     part("ruEarn",line("💎","",L("ruE1")),line("🔎","",L("ruE2",VOTE,FOOL)),line("🤫","",L("ruE3")),line("💰","",L("ruE4",PAY))),
-    part("ruEvents",...Object.keys(EV).map(k=>line(EV[k],L(k),L(k+"D")))),
+    ...(V&&V.mode!=="chaos"?[]:[part("ruChaos",line("🎯",L("task"),L("ruTask",TASKPAY)),line("🗄️",L("ruSet"),L("ruSetD",SETPAY)+" "+Object.keys(KINDS).map(k=>KINDS[k]+" "+L("k_"+k)).join(", ")),line(EV.bank,L("bank"),L("bankD")))]),
+    part("ruEvents",...RANDOM_EV.map(k=>line(EV[k],L(k),L(k+"D")))),
     part("ruCards",el("p",{class:"dim"},L("ruCardsD")),...Object.keys(CARDS).map(card)),
     part("ruItems",...ITEMS.filter(x=>x.fx).map(x=>line(x.e,itemName(x),L(x.fx)))),
     el("div",{class:"shut-r"},btn(L("done"),()=>d.close())));
   d.onclick=e=>{if(e.target===d)d.close()}; d.onclose=()=>d.remove();
   document.body.append(d); d.showModal(); d.scrollTop=0;
 };
+/* ===== Швидкий чат ===== */
+// Рядок: мем, він однаковий усіма мовами. Масив: переклади в порядку uk, en, de, fr, pl, zh.
+// Мережею йде номер фрази, тож нові дописуй лише в кінець
+const QUICK=["Say wallahi bro","Trust me bro","Source: trust me","Bro is cooking 🔥","Let him cook","Ain't no way 💀","That's cap 🧢","Emotional damage!","Bruh","Sus 📮","GG EZ","Skill issue",
+["Клянусь мамою!","I swear on my mum!","Ich schwör auf meine Mutter!","Je le jure sur ma mère !","Przysięgam na mamę!","我拿我妈发誓！"],
+["Клянусь мамою, там діамант","I swear on my mum, it's a diamond","Ich schwör auf meine Mutter, da ist ein Diamant drin","Sur ma mère, c'est un diamant","Przysięgam na mamę, tam jest diament","我拿我妈发誓，里面是钻石"],
+["Повір мені, бро","Believe me, bro","Glaub mir, Bro","Crois-moi, frérot","Uwierz mi, bro","相信我，兄弟"],
+["Він бреше!","He's lying!","Er lügt!","Il ment !","On kłamie!","他在撒谎！"],
+["Не беріть, там сміття","Don't buy it, it's trash","Finger weg, das ist Schrott","N'achetez pas, c'est de la camelote","Nie bierzcie, to śmieć","别买，里面是垃圾"],
+["Я б узяв","I'd buy it","Ich würd's nehmen","Moi, je le prendrais","Ja bym brał","换我就买了"],
+["Це пастка","It's a trap","Das ist eine Falle","C'est un piège","To pułapka","这是陷阱"],
+["Дід казав брати","Grandpa said to buy it","Opa hat gesagt: kaufen","Papi a dit d'acheter","Dziadek kazał brać","爷爷说了要买"],
+["Я на цьому квартиру втратив","I lost my flat on one of these","Dafür ging meine Wohnung drauf","J'y ai laissé mon appart","Przez to poszło moje mieszkanie","我为这个把房子都赔了"],
+["Мені вже погано від цих цін","These prices make me sick","Mir wird schlecht bei den Preisen","Ces prix me rendent malade","Słabo mi od tych cen","这价格看得我头晕"],
+["Бери, потім подякуєш","Take it, thank me later","Nimm's, danken kannst du später","Prends, tu me remercieras","Bierz, podziękujesz później","拿下吧，以后你会谢我"],
+["Я взагалі ніколи не брешу","I never lie. Ever","Ich lüge nie. Wirklich nie","Moi, je ne mens jamais","Ja w ogóle nigdy nie kłamię","我从来不撒谎"]
+];
+const QMAX=12, QLEN=60, QDEF=[0,1,5,6,10,12,15,16,18,19,20,22];
+const phrase=e=>typeof e==="string"?e:Array.isArray(QUICK[e])?QUICK[e][Object.keys(LANGS).indexOf(LANG)]:QUICK[e];
+// panel: що на панелі й у якому порядку (номер або власний текст); own: усі власні фрази
+const mine=(()=>{
+  let s=null; try{s=JSON.parse(keep.get("la-quick"))}catch(e){}
+  if(!s||!Array.isArray(s.panel)||!Array.isArray(s.own)) return {panel:[...QDEF],own:[]};
+  const own=[...new Set(s.own.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.slice(0,QLEN)))];
+  return {own,panel:[...new Set(s.panel)].filter(x=>typeof x==="string"?own.includes(x):Number.isInteger(x)&&x>=0&&x<QUICK.length).slice(0,QMAX)};
+})();
+const quickBox=el("div",{id:"quick",hidden:true}), quickBtn=el("button",{id:"qb",type:"button",ariaExpanded:"false",onclick:()=>openQuick(quickBox.hidden)},"⚡");
+$("chat").append(quickBox);
+function openQuick(on){
+  quickBox.hidden=!on; quickBtn.ariaExpanded=String(on); if(!on) return;
+  openChat(false);
+  quickBox.replaceChildren(...mine.panel.map(e=>btn(phrase(e),()=>{send(typeof e==="string"?{a:"chat",text:e}:{a:"quick",q:e});openQuick(false)})),btn("⚙️ "+L("qSet"),()=>{openQuick(false);quickSettings()},"set"));
+}
+addEventListener("pointerdown",e=>{if(!quickBox.hidden&&!quickBox.contains(e.target)&&!quickBtn.contains(e.target))openQuick(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!quickBox.hidden){openQuick(false);quickBtn.focus()}});
+function quickSettings(){
+  const d=el("dialog",{class:"look guide",ariaLabel:L("quick")}), on=el("div"), off=el("div"), count=el("h3"), msg=el("p",{class:"bad",role:"alert"});
+  const save=()=>{keep.set("la-quick",JSON.stringify(mine));msg.textContent="";draw()};
+  const act=(icon,name,f,no)=>{const b=btn(icon,f,"alt");b.ariaLabel=b.title=L(name);b.disabled=!!no;return b};
+  const row=(e,...b)=>el("div",{class:"qrow"},el("span",{},phrase(e)),...b);
+  const put=e=>{if(mine.panel.length>=QMAX){msg.textContent=L("qFull",QMAX);return false} mine.panel.push(e);return true};
+  const swap=(i,j)=>{const p=mine.panel;[p[i],p[j]]=[p[j],p[i]];save();const b=on.children[j].querySelectorAll("button")[j<i?0:1];(b.disabled?on.children[j].querySelector("button:not(:disabled)"):b).focus()};
+  const draw=()=>{
+    const p=mine.panel; count.textContent=L("qPanel")+` ${p.length}/${QMAX}`;
+    on.replaceChildren(...p.map((e,i)=>row(e,act("↑","qUp",()=>swap(i,i-1),!i),act("↓","qDown",()=>swap(i,i+1),i===p.length-1),act("−","qOff",()=>{p.splice(i,1);save()}))));
+    off.replaceChildren(...[...mine.own,...QUICK.keys()].filter(e=>!p.includes(e)).map(e=>row(e,...(typeof e==="string"?[act("🗑️","qDel",()=>{mine.own=mine.own.filter(x=>x!==e);save()})]:[]),act("+","qOn",()=>{if(put(e))save()}))));
+  };
+  const box=el("input",{class:"field",maxLength:QLEN,placeholder:L("qPh"),ariaLabel:L("qPh"),autocomplete:"off"});
+  const add=el("form",{class:"qadd",onsubmit:e=>{
+    e.preventDefault(); const t=box.value.trim(); if(!t||mine.own.includes(t)) return;
+    // Якщо панель повна, фраза все одно збережеться нижче, у запасі
+    mine.own.unshift(t); const ok=mine.panel.length<QMAX; if(ok) mine.panel.push(t); box.value=""; save(); if(!ok) msg.textContent=L("qFull",QMAX);
+  }},box,el("button",{},L("qAdd")));
+  d.append(el("h2",{},L("quick")),el("p",{class:"dim"},L("qHelp")),add,msg,count,on,el("h3",{},L("qMore")),off,
+    el("div",{class:"shut-r"},btn(L("qReset"),()=>{mine.panel=[...QDEF];save()},"alt")," ",btn(L("done"),()=>d.close())));
+  draw(); d.onclick=e=>{if(e.target===d)d.close()}; d.onclose=()=>d.remove(); document.body.append(d); d.showModal(); d.scrollTop=0;
+}
 /* ===== Екран ===== */
 let errKey="", draft={r:-1,text:"",truth:null};
 // Мову кожен обирає собі: по мережі йдуть лише номери предметів і ключі, а не готовий текст
@@ -1309,7 +1483,7 @@ function labels(){
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
   langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound(); helpBtn.ariaLabel=helpBtn.title=L("rules");
   $("back").lastChild.textContent=L("menu"); $("back").ariaLabel=$("back").title=L("toMenu");
-  const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
+  const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); quickBtn.ariaLabel=quickBtn.title=L("quick"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
 }
 function setLang(v){
@@ -1375,37 +1549,43 @@ function home(err){
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),
     el("ol",{class:"rules"},el("li",{},L("r1")),el("li",{},L("r2")),el("li",{},L("r3"))),
     name,el("div",{class:"row"},btn(L("create"),()=>go(()=>{busy();hostRoom()}))),
-    el("div",{class:"row"},code,btn(L("join"),join,"alt")),msg)));
+    el("div",{class:"row"},code,btn(L("join"),join,"alt")),msg,el("div",{class:"row"},btn("⚡ "+L("quick"),quickSettings,"alt small")))));
 }
 // Екран будується раз на фазу, далі лише оновлюється: інакше кліки губилися б посеред торгів
 let raise=null;
 // На ці екрани переходимо через штору: стара сцена ховається, нова з'являється вже за нею
 function render(v){
   v.at=performance.now(); V=v; if(shutting) return;
-  if(document.body.dataset.phase!==v.phase&&["lobby","peek","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
+  if(document.body.dataset.phase!==v.phase&&["lobby","peek","bank","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
   show(v);
 }
+const goal=t=>L("tk_"+t.k)+(TASKS[t.k]>1?` ${t.n}/${TASKS[t.k]}`:"");
+const shelf=p=>{const k=Object.keys(KINDS).filter(k=>p.sh[k]); return k.length?[el("span",{class:"shelf",title:L("shelf",k.map(x=>L("k_"+x)+" "+p.sh[x]+"/3").join(", "))},k.map(x=>KINDS[x].repeat(p.sh[x])).join(""))]:[]};
+// Завдання можна розмити, щоб не засвітити на стрімі
+let taskHidden=false;
 function show(v){
   deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; openLangs(false); document.body.dataset.phase=v.phase;
-  $("chat").querySelector("form").hidden=v.me<0;
+  $("chat").querySelector("form").hidden=quickBtn.hidden=v.me<0; if(v.me<0)openQuick(false);
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
   if(v.phase!=="lobby"&&v.phase!=="end"){
     const info=el("div",{class:"info-r"},el("span",{class:"chip plain"},L("round",v.round+1,v.total))), list=el("div",{class:"players"});
     if(v.ev) info.append(el("span",{class:"chip plain evc",title:L(v.ev+"D")},EV[v.ev]+" "+L(v.ev)));
-    v.p.forEach((p,i)=>list.append(el("span",{class:"chip"+(i===v.insider?" in":"")+(i===v.me?" me":"")+(p.on?"":" off")},avatar(p),el("span",{class:"nm"},p.name+(i===v.me?" "+L("you"):"")),el("b",{},String(p.money)))));
+    v.p.forEach((p,i)=>list.append(el("span",{class:"chip"+(i===v.insider?" in":"")+(i===v.me?" me":"")+(p.on?"":" off")},avatar(p),el("span",{class:"nm"},p.name+(i===v.me?" "+L("you"):"")),el("b",{},String(p.money)),...shelf(p))));
     if(v.fans) info.append(el("span",{class:"chip plain"},"👁 "+v.fans));
     topBar.append(info,list);
+    if(v.task) topBar.append(el("button",{type:"button",class:"mission"+(taskHidden?" off":""),title:L("taskHide"),onclick:e=>{taskHidden=!taskHidden;e.currentTarget.classList.toggle("off",taskHidden)}},"🎯 ",el("span",{},L("task")+": "),el("b",{},goal(v.task)),` +${TASKPAY}`));
+    if(v.tasks) topBar.append(el("div",{class:"mission fan"},...v.tasks.map(t=>el("div",{},"🎯 "+v.p[t.i].name+": "+goal(t)))));
   }
   if(slid) topBar.querySelector(".players")?.scrollTo(slid,0);
   const k=v.phase+":"+v.round+":"+(v.me===v.insider)+":"+(v.me===0);
-  if(k!==key){key=k;document.body.classList.remove("spin");if(v.phase==="bid"){openChat(false);document.querySelectorAll(".guide").forEach(d=>d.close())}if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
+  if(k!==key){key=k;document.body.classList.remove("spin");openQuick(false);if(v.phase==="bid"){openChat(false);document.querySelectorAll(".guide").forEach(d=>d.close())}if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
   if(update) update(v);
 }
 // Короткі події: приходять окремо від стану гри
 function incoming(m){
   const who=i=>V&&V.p[i]?V.p[i].name:"?";
-  if(m.t==="chat") addChat(String(m.name)+":",String(m.text));
+  if(m.t==="chat") addChat(String(m.name)+":",Number.isInteger(m.q)&&QUICK[m.q]?phrase(m.q):String(m.text));
   else if(m.t==="qa") addChat("❓ "+who(m.i)+":",`${m.text} → ${L(m.k)}`);
   else if(m.t==="react"&&REACT[m.e]) fling(m.e);
   else if(m.t==="det"){toast("🔎 "+L("detUsed",who(m.i)));[600,900,600,900].forEach((f,i)=>setTimeout(()=>beep(f,.08,"sine"),i*110))}
@@ -1428,8 +1608,8 @@ $("chat").querySelector("form").onsubmit=e=>{
 };
 /* ===== Телефон ===== */
 const chatBox=$("chat"), chatBtn=el("button",{id:"ct",type:"button",ariaExpanded:"false",onclick:()=>openChat(!chatBox.classList.contains("open"))},"💬");
-function openChat(on){chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=String(on);$("log").scrollTop=1e6;if(!on&&chatBox.contains(document.activeElement))document.activeElement.blur()}
-$("react").append(chatBtn);
+function openChat(on){if(on)openQuick(false);chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=String(on);$("log").scrollTop=1e6;if(!on&&chatBox.contains(document.activeElement))document.activeElement.blur()}
+$("react").append(chatBtn,quickBtn);
 $("log").onclick=()=>{if(!chatBox.classList.contains("open"))openChat(true)};
 addEventListener("pointerdown",e=>{if(chatBox.classList.contains("open")&&!chatBox.contains(e.target)&&!globe.contains(e.target))openChat(false)});
 const buzz=p=>{if(vol.fx&&navigator.vibrate)navigator.vibrate(p)};
@@ -1457,7 +1637,7 @@ function machine(it,s){
   const lever=can?el("button",{type:"button",class:"lever ready",ariaLabel:L("lever"),title:L("lever"),onclick:()=>{lever.disabled=true;send({a:"pull"});setTimeout(()=>lever.disabled=false,1500)}},...arm):el("div",{class:"lever"+(s.pulled?" down":"")},...arm);
   return el("div",{class:"slot"},el("div",{class:"reels"},...(it.reels||["?","?","?"]).map(x=>el("span",{},x))),lever);
 }
-const itemsBlock=(s,live)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),...(live&&it.fx==="slot"?[machine(it,s)]:it.reels?[el("div",{class:"reels"},...it.reels.map(x=>el("span",{},x)))]:[]),el("p",{class:it.reels?"late":""},itemText(it,s.m)))));
+const itemsBlock=(s,live)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),...(V&&V.mode==="chaos"&&it.kind?[el("p",{class:"tag"},KINDS[it.kind]+" "+L("k_"+it.kind))]:[]),...(live&&it.fx==="slot"?[machine(it,s)]:it.reels?[el("div",{class:"reels"},...it.reels.map(x=>el("span",{},x)))]:[]),el("p",{class:it.reels?"late":""},itemText(it,s.m)))));
 // Інсайдер підглядає, утримуючи кнопку; глядачеві картка відкрита завжди
 function secretCard(s,open){
   const card=el("div",{class:"secret"}), info=el("div",{style:"display:contents"});
@@ -1497,6 +1677,7 @@ function openLook(){
 const SCREENS={
   lobby(v){
     const http=location.protocol.startsWith("http"), fan=v.me<0, code=el("div",{class:"big code"},v.room), list=el("div",{class:"seats"}), wait=el("p"), tools=el("div",{class:"row"}), fans=el("div",{class:"row fans"});
+    const modeP=el("p",{class:"dim"}); let modes=[];
     let start=null, step=null, num=null, less=null, more=null, nums=[], shown=false; const even=el("p",{class:"dim"});
     if(http){const c=btn(L("copy"),()=>copyLink(c,v.room),"alt");tools.append(c)}
     if(!fan) tools.append(btn(L("look"),openLook,"alt"));
@@ -1504,18 +1685,22 @@ const SCREENS={
     if(v.me===0){
       nums=[2,3,4,5,6,7,8].map(n=>btn(String(n),()=>send({a:"size",n})));
       app.append(el("h2",{},L("howMany")),el("div",{class:"nums"},...nums));
+      modes=[["simple","🎩 "+L("mSimple")],["chaos","🔥 "+L("mChaos")]].map(([k,n])=>{const b=btn(n,()=>send({a:"mode",k}),"mark");b.dataset.k=k;return b});
+      app.append(el("h2",{},L("mode")),el("div",{class:"row"},...modes));
       const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});if(V)num.value=V.rounds};
       num=el("input",{class:"field",type:"number",min:1,max:MAXR,ariaLabel:L("rounds"),onchange:()=>set(+num.value)});
       less=btn("−",()=>set(V.rounds-1),"alt"); less.ariaLabel=L("fewer"); more=btn("+",()=>set(V.rounds+1),"alt"); more.ariaLabel=L("moreR");
       step=el("div",{class:"step-r"},el("b",{},L("rounds")),less,num,more);
       start=btn(L("start"),()=>send({a:"start"}),"start");
     }
-    app.append(list,wait); if(start) app.append(el("div",{class:"row"},step,start),even,fans);
+    app.append(modeP,list,wait); if(start) app.append(el("div",{class:"row"},step,start),even,fans);
     let was=null;
     return v=>{
       const free=Math.max(0,v.size-v.p.length);
       list.replaceChildren(...v.p.map((p,i)=>seat(p,(i===0?" "+L("host"):"")+(i===v.me?" "+L("you"):""))),...Array.from({length:free},()=>el("div",{class:"seat dim"},el("div",{class:"empty"},"?"),L("free"))));
       wait.textContent=fan?L("watchWait"):(free?L("waiting",free):L(v.me===0?"readyHost":"readyGuest"))+(v.size===2?" "+L("botNote"):"");
+      const ch=v.mode==="chaos"; modes.forEach(b=>b.ariaPressed=String(b.dataset.k===v.mode));
+      modeP.replaceChildren(...(v.me===0?[]:[el("b",{},(ch?"🔥 ":"🎩 ")+L(ch?"mChaos":"mSimple")+". ")]),L(ch?"mChaosD":"mSimpleD"));
       nums.forEach((b,i)=>{b.ariaPressed=String(i+2===v.size);b.disabled=i+2<v.p.length});
       if(!start) return;
       start.disabled=free>0; if(document.activeElement!==num) num.value=v.rounds;
@@ -1528,6 +1713,12 @@ const SCREENS={
       fans.replaceChildren(el("div",{class:"fanbox"},el("span",{},L("watchCode")+" ",el("b",{class:"big"},v.watch)),el("span",{class:"dim"},L("fans",v.fans)),el("span",{class:"dim"},L("watchNote"))),show);
       if(http){const c=btn(L("watchCopy"),()=>copyLink(c,v.watch),"alt small");fans.append(c)}
     };
+  },
+  bank(v){
+    const t=el("div",{class:"big time"}), table=el("table"), s=[...v.p].sort((a,b)=>b.money-a.money);
+    s.forEach(p=>table.append(el("tr",{},el("td",{},`${1+s.filter(q=>q.money>p.money).length}. ${p.name}`),el("td",{},String(p.money)))));
+    app.replaceChildren(el("h1",{class:"allin"},"🔥 "+L("bank")),el("p",{class:"bubble"},L("bankD")),table,t,...(v.me===0?[btn(L("bankGo"),()=>send({a:"next"}),"go")]:[]));
+    [196,247,294,392].forEach((f,i)=>setTimeout(()=>beep(f,.3,"sawtooth"),i*170)); countdown(t);
   },
   peek(v){
     const t=el("div",{class:"big time"}), mine=v.me===v.insider;
@@ -1657,6 +1848,9 @@ const SCREENS={
       v.p.forEach((p,i)=>{
         const voted=r.truth!==null&&i in r.votes, mark=voted?(r.votes[i]?"👍":"👎")+(r.votes[i]===r.truth?"✅":"❌"):"";
         if(r.diff[i]||voted) sums.append(el("span",{class:"chip"},avatar(p),p.name,el("span",{class:r.diff[i]>=0?"good":"bad",style:"font-weight:800"},sign(r.diff[i])||"0"),mark))});
+      const bonus=(icon,s,n)=>extra.append(el("p",{class:"good late"},icon+" "+s+" +"+n));
+      (r.sets||[]).forEach(x=>bonus(KINDS[x.k],L("setDone",v.p[x.i].name,L("k_"+x.k)),SETPAY));
+      (r.tasks||[]).forEach(x=>bonus("🎯",L("taskDone",v.p[x.i].name,L("tk_"+x.k)),TASKPAY));
       if(r.insured) extra.append(el("p",{class:"good late"},"🧯 "+L("insured",r.insured)));
       const finish=()=>{
         if(!box.isConnected) return;
@@ -1687,7 +1881,7 @@ const SCREENS={
       const place=1+s.filter(p=>p.money>s[i].money).length;
       pod.append(el("div",{},avatar(s[i]),s[i].name,el("div",{class:"step",style:`height:${[118,82,54][place-1]}px`},String(place))))}});
     s.forEach(p=>table.append(el("tr",{},el("td",{},`${1+s.filter(q=>q.money>p.money).length}. ${p.name}`),el("td",{},String(p.money)))));
-    const icons={tLiar:"🤥",tNaive:"🐑",tSleuth:"🔎",tShark:"💎",tJunk:"🗑️"};
+    const icons={tLiar:"🤥",tNaive:"🐑",tSleuth:"🔎",tShark:"💎",tJunk:"🗑️",tTask:"🎯"};
     const tt=el("div",{class:"titles"},...v.titles.map(t=>el("div",{},el("span",{},icons[t.k]),el("div",{},el("small",{},L(t.k)),el("b",{},v.p[t.i].name)))));
     app.replaceChildren(el("h1",{},w.length>1?L("tie"):L("wins",w[0].name)),el("div",{class:"duo"},pod,tt),table,
       v.me===0?btn(L("rematch"),()=>send({a:"lobby"}),"go"):el("p",{class:"dim"},L("hostRematch")));

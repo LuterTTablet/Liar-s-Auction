@@ -72,6 +72,20 @@ button.lever{cursor:pointer}button.lever:disabled{filter:none}
 @keyframes reel{from{background-position:0 0;padding-bottom:16px}to{padding-top:16px}}
 .spin .late,.spin #top .chip b{visibility:hidden}
 .note:empty{display:none}.note{color:var(--gold);font-weight:600}
+#quick{color-scheme:dark;position:absolute;left:calc(var(--edge) + 8px);right:calc(var(--edge) + 8px);bottom:calc(100% + 6px);z-index:4;display:flex;flex-wrap:wrap;gap:7px;padding:11px;max-height:min(56vh,420px);overflow-y:auto;overscroll-behavior:contain;background:var(--wall);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;animation:unfold .16s ease-out;transform-origin:20% 100%}
+#chat #quick button{border-radius:10px;padding:9px 13px;font-size:15px;font-weight:600;text-align:left;background:var(--paper);color:var(--ink)}
+#chat #quick .set{background:#1f6054;color:var(--text)}
+.qrow{display:flex;gap:6px;align-items:center;padding:5px 6px 5px 12px;margin-top:6px;background:var(--panel);border-radius:10px;font-size:16px}
+.qrow span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.qrow button{flex:none;width:40px;height:40px;padding:0;font-size:18px;box-shadow:none}
+.qadd{display:flex;gap:8px;margin:12px 0 4px}.qadd input{flex:1;min-width:0;width:auto}
+.mission{flex-basis:100%;width:max-content;max-width:640px;flex:0 1 auto;margin:0 auto;padding:4px 14px;background:#3b1450;color:var(--text);border:2px solid #b06ae0;border-radius:12px;box-shadow:none;font-size:15px;font-weight:600;line-height:1.3;text-align:center}
+.mission b{color:#ffd9ff}.mission.off b{filter:blur(8px)}
+.mission.fan{text-align:left;max-height:92px;overflow-y:auto;font-size:13px}
+.spin .mission{visibility:hidden}
+.shelf{font-size:13px;letter-spacing:-1px;white-space:nowrap}
+.allin{animation:stamp .4s cubic-bezier(.2,1.6,.5,1)}
+body[data-phase=bank] #stage{background:radial-gradient(ellipse 60% 62% at var(--cx,50%) 40%,#d2502c 0,#7c1a1f 48%,transparent 100%),repeating-linear-gradient(90deg,transparent 0 58px,#0003 58px 60px),#3a0c14}
 .land{animation:turn 14s linear infinite}
 @keyframes turn{to{transform:translateX(-84px)}}
 #langs{position:fixed;right:10px;bottom:70px;z-index:10;width:178px;padding:8px;display:grid;gap:4px;background:var(--paper);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:88% 100%;animation:unfold .18s ease-out}
@@ -180,6 +194,7 @@ td{padding:7px 16px;text-align:left;overflow-wrap:anywhere}td:last-child{text-al
  body:has(#chat:not([hidden])){--cx:36%}
  body #top,body #net{grid-column:1/-1}
  #chat{grid-row:3;grid-column:2;align-self:end;padding:0 calc(var(--edge) + 6px) 24px 0}
+ #quick{left:-150px;right:calc(var(--edge) + 6px)}
  #chat:not([hidden]) #log{height:240px}
 }
 body[data-phase=reveal] #app{gap:8px;padding-top:4px;padding-bottom:10px}
@@ -343,9 +358,12 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  table{font-size:16px}td{padding:5px 13px}
  .podium svg{width:min(100%,78px)}
  #chat{position:fixed;inset:auto 0 var(--kb,0px);z-index:5;display:flex;flex-direction:column;max-width:none;padding:0 8px var(--safe);background:var(--wall2);border-top:2px solid var(--line)}
- #react{order:3;gap:5px;padding:6px 52px 6px 0;height:var(--bar)}
+ #react{order:3;gap:4px;padding:6px 52px 6px 0;height:var(--bar)}
  #react button{min-width:0;padding:0;font-size:22px}
  #ct{display:block}
+ #quick{left:8px;right:8px;bottom:calc(100% + 4px)}
+ .mission{display:block;max-width:calc(100% - 20px);margin:2px auto 0;padding:3px 10px;font-size:13px}
+ .players .chip .shelf{grid-column:1/-1;font-size:11px;text-align:center}
  #react #ct{flex:1.25;background:#1f6054}
  #chat.open #ct{background:var(--gold)}
  #log{height:calc(var(--vh,100dvh)*.4);margin-top:8px;overscroll-behavior:contain}
@@ -385,6 +403,11 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  .crate.open .loot{transform:translate(-50%,-66px) scale(1)}
  .items .big{font-size:19px}
  .hero .row:last-of-type{padding-right:102px}
+ .hand{position:sticky;bottom:calc(var(--bar) + 118px + var(--safe));z-index:3}.hand:has(.small){background:var(--wall);border-radius:12px;padding:6px}
+ .mission span{display:none}body[data-phase=bid] .mission:not(.fan){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-phase=bid]:has(.mission) #app{gap:5px;padding-top:3px}body[data-phase=bid]:has(.mission) .price{font-size:42px}body[data-phase=bid]:has(.mission) .bar{height:11px}
+ .hero .rules li:not(:first-child){display:none}.hero .rules{padding:0;list-style:none;text-align:center}
+ #chat #quick{gap:6px;padding:9px}#chat #quick button{font-size:14px;padding:8px 10px}
  .crowd:has(.seat:nth-child(5)){flex-wrap:nowrap;width:100%}
  .crowd:has(.seat:nth-child(5)) .seat{flex:1;min-width:0;width:auto;font-size:0}
  .crowd:has(.seat:nth-child(5)) .seat svg{width:100%;max-width:46px}

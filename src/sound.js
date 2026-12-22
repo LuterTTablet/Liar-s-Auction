@@ -46,7 +46,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 const SONG=[[45,"m"],[45,"m"],[50,"m"],[45,"m"],[41,"M"],[40,"7"],[45,"m"],[40,"7"]], CH={m:[0,3,7,10],M:[0,4,7,11],7:[0,4,7,10]};
 // Мелодія: на яких вісімках звучить яка нота акорду
 const TUNE=[[[0,2],[3,1],[4,2],[6,3]],[[1,2],[2,1],[5,0]],[[0,2],[3,1],[4,2],[7,3]],[[2,0]],[[0,3],[2,2],[3,1],[6,2]],[[0,1],[3,2],[5,3]],[[0,0],[3,2],[6,1]],[[1,3],[2,2],[3,1]]];
-const MOOD={peek:{bpm:96,sneak:1},talk:{bpm:100,sneak:1},bid:{bpm:152,rush:1},end:{bpm:126}};
+const MOOD={peek:{bpm:96,sneak:1},talk:{bpm:100,sneak:1},bid:{bpm:152,rush:1},bank:{bpm:140,rush:1},end:{bpm:126}};
 const hz=m=>440*Math.pow(2,(m-69)/12);
 let step=0, nextAt=0;
 function playStep(t,mood,beat){

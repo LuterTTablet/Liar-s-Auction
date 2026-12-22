@@ -1,7 +1,7 @@
 # Joins the parts in src into one file: online.html
 $ErrorActionPreference = 'Stop'
 $u = New-Object Text.UTF8Encoding $false
-$parts = 'page.html', 'game.js', 'i18n.js', 'i18n-more.js', 'sound.js', 'drawings.js', 'rules.js', 'screens.js'
+$parts = 'page.html', 'game.js', 'i18n.js', 'i18n-more.js', 'i18n-chaos.js', 'sound.js', 'drawings.js', 'rules.js', 'quick.js', 'screens.js'
 $text = -join ($parts | ForEach-Object { [IO.File]::ReadAllText((Join-Path $PSScriptRoot "src\$_"), $u) })
 # The invite key lives only in key.txt (not in the repository); the page gets just its SHA-256 fingerprint.
 # To lock out everyone with the old link, delete key.txt, build again, commit and push.

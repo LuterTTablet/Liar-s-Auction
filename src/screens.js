@@ -15,7 +15,7 @@ function labels(){
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
   langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound(); helpBtn.ariaLabel=helpBtn.title=L("rules");
   $("back").lastChild.textContent=L("menu"); $("back").ariaLabel=$("back").title=L("toMenu");
-  const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
+  const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); quickBtn.ariaLabel=quickBtn.title=L("quick"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
 }
 function setLang(v){
@@ -81,37 +81,43 @@ function home(err){
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),
     el("ol",{class:"rules"},el("li",{},L("r1")),el("li",{},L("r2")),el("li",{},L("r3"))),
     name,el("div",{class:"row"},btn(L("create"),()=>go(()=>{busy();hostRoom()}))),
-    el("div",{class:"row"},code,btn(L("join"),join,"alt")),msg)));
+    el("div",{class:"row"},code,btn(L("join"),join,"alt")),msg,el("div",{class:"row"},btn("⚡ "+L("quick"),quickSettings,"alt small")))));
 }
 // Екран будується раз на фазу, далі лише оновлюється: інакше кліки губилися б посеред торгів
 let raise=null;
 // На ці екрани переходимо через штору: стара сцена ховається, нова з'являється вже за нею
 function render(v){
   v.at=performance.now(); V=v; if(shutting) return;
-  if(document.body.dataset.phase!==v.phase&&["lobby","peek","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
+  if(document.body.dataset.phase!==v.phase&&["lobby","peek","bank","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
   show(v);
 }
+const goal=t=>L("tk_"+t.k)+(TASKS[t.k]>1?` ${t.n}/${TASKS[t.k]}`:"");
+const shelf=p=>{const k=Object.keys(KINDS).filter(k=>p.sh[k]); return k.length?[el("span",{class:"shelf",title:L("shelf",k.map(x=>L("k_"+x)+" "+p.sh[x]+"/3").join(", "))},k.map(x=>KINDS[x].repeat(p.sh[x])).join(""))]:[]};
+// Завдання можна розмити, щоб не засвітити на стрімі
+let taskHidden=false;
 function show(v){
   deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; openLangs(false); document.body.dataset.phase=v.phase;
-  $("chat").querySelector("form").hidden=v.me<0;
+  $("chat").querySelector("form").hidden=quickBtn.hidden=v.me<0; if(v.me<0)openQuick(false);
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
   if(v.phase!=="lobby"&&v.phase!=="end"){
     const info=el("div",{class:"info-r"},el("span",{class:"chip plain"},L("round",v.round+1,v.total))), list=el("div",{class:"players"});
     if(v.ev) info.append(el("span",{class:"chip plain evc",title:L(v.ev+"D")},EV[v.ev]+" "+L(v.ev)));
-    v.p.forEach((p,i)=>list.append(el("span",{class:"chip"+(i===v.insider?" in":"")+(i===v.me?" me":"")+(p.on?"":" off")},avatar(p),el("span",{class:"nm"},p.name+(i===v.me?" "+L("you"):"")),el("b",{},String(p.money)))));
+    v.p.forEach((p,i)=>list.append(el("span",{class:"chip"+(i===v.insider?" in":"")+(i===v.me?" me":"")+(p.on?"":" off")},avatar(p),el("span",{class:"nm"},p.name+(i===v.me?" "+L("you"):"")),el("b",{},String(p.money)),...shelf(p))));
     if(v.fans) info.append(el("span",{class:"chip plain"},"👁 "+v.fans));
     topBar.append(info,list);
+    if(v.task) topBar.append(el("button",{type:"button",class:"mission"+(taskHidden?" off":""),title:L("taskHide"),onclick:e=>{taskHidden=!taskHidden;e.currentTarget.classList.toggle("off",taskHidden)}},"🎯 ",el("span",{},L("task")+": "),el("b",{},goal(v.task)),` +${TASKPAY}`));
+    if(v.tasks) topBar.append(el("div",{class:"mission fan"},...v.tasks.map(t=>el("div",{},"🎯 "+v.p[t.i].name+": "+goal(t)))));
   }
   if(slid) topBar.querySelector(".players")?.scrollTo(slid,0);
   const k=v.phase+":"+v.round+":"+(v.me===v.insider)+":"+(v.me===0);
-  if(k!==key){key=k;document.body.classList.remove("spin");if(v.phase==="bid"){openChat(false);document.querySelectorAll(".guide").forEach(d=>d.close())}if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
+  if(k!==key){key=k;document.body.classList.remove("spin");openQuick(false);if(v.phase==="bid"){openChat(false);document.querySelectorAll(".guide").forEach(d=>d.close())}if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
   if(update) update(v);
 }
 // Короткі події: приходять окремо від стану гри
 function incoming(m){
   const who=i=>V&&V.p[i]?V.p[i].name:"?";
-  if(m.t==="chat") addChat(String(m.name)+":",String(m.text));
+  if(m.t==="chat") addChat(String(m.name)+":",Number.isInteger(m.q)&&QUICK[m.q]?phrase(m.q):String(m.text));
   else if(m.t==="qa") addChat("❓ "+who(m.i)+":",`${m.text} → ${L(m.k)}`);
   else if(m.t==="react"&&REACT[m.e]) fling(m.e);
   else if(m.t==="det"){toast("🔎 "+L("detUsed",who(m.i)));[600,900,600,900].forEach((f,i)=>setTimeout(()=>beep(f,.08,"sine"),i*110))}
@@ -134,8 +140,8 @@ $("chat").querySelector("form").onsubmit=e=>{
 };
 /* ===== Телефон ===== */
 const chatBox=$("chat"), chatBtn=el("button",{id:"ct",type:"button",ariaExpanded:"false",onclick:()=>openChat(!chatBox.classList.contains("open"))},"💬");
-function openChat(on){chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=String(on);$("log").scrollTop=1e6;if(!on&&chatBox.contains(document.activeElement))document.activeElement.blur()}
-$("react").append(chatBtn);
+function openChat(on){if(on)openQuick(false);chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=String(on);$("log").scrollTop=1e6;if(!on&&chatBox.contains(document.activeElement))document.activeElement.blur()}
+$("react").append(chatBtn,quickBtn);
 $("log").onclick=()=>{if(!chatBox.classList.contains("open"))openChat(true)};
 addEventListener("pointerdown",e=>{if(chatBox.classList.contains("open")&&!chatBox.contains(e.target)&&!globe.contains(e.target))openChat(false)});
 const buzz=p=>{if(vol.fx&&navigator.vibrate)navigator.vibrate(p)};
@@ -163,7 +169,7 @@ function machine(it,s){
   const lever=can?el("button",{type:"button",class:"lever ready",ariaLabel:L("lever"),title:L("lever"),onclick:()=>{lever.disabled=true;send({a:"pull"});setTimeout(()=>lever.disabled=false,1500)}},...arm):el("div",{class:"lever"+(s.pulled?" down":"")},...arm);
   return el("div",{class:"slot"},el("div",{class:"reels"},...(it.reels||["?","?","?"]).map(x=>el("span",{},x))),lever);
 }
-const itemsBlock=(s,live)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),...(live&&it.fx==="slot"?[machine(it,s)]:it.reels?[el("div",{class:"reels"},...it.reels.map(x=>el("span",{},x)))]:[]),el("p",{class:it.reels?"late":""},itemText(it,s.m)))));
+const itemsBlock=(s,live)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),...(V&&V.mode==="chaos"&&it.kind?[el("p",{class:"tag"},KINDS[it.kind]+" "+L("k_"+it.kind))]:[]),...(live&&it.fx==="slot"?[machine(it,s)]:it.reels?[el("div",{class:"reels"},...it.reels.map(x=>el("span",{},x)))]:[]),el("p",{class:it.reels?"late":""},itemText(it,s.m)))));
 // Інсайдер підглядає, утримуючи кнопку; глядачеві картка відкрита завжди
 function secretCard(s,open){
   const card=el("div",{class:"secret"}), info=el("div",{style:"display:contents"});
@@ -203,6 +209,7 @@ function openLook(){
 const SCREENS={
   lobby(v){
     const http=location.protocol.startsWith("http"), fan=v.me<0, code=el("div",{class:"big code"},v.room), list=el("div",{class:"seats"}), wait=el("p"), tools=el("div",{class:"row"}), fans=el("div",{class:"row fans"});
+    const modeP=el("p",{class:"dim"}); let modes=[];
     let start=null, step=null, num=null, less=null, more=null, nums=[], shown=false; const even=el("p",{class:"dim"});
     if(http){const c=btn(L("copy"),()=>copyLink(c,v.room),"alt");tools.append(c)}
     if(!fan) tools.append(btn(L("look"),openLook,"alt"));
@@ -210,18 +217,22 @@ const SCREENS={
     if(v.me===0){
       nums=[2,3,4,5,6,7,8].map(n=>btn(String(n),()=>send({a:"size",n})));
       app.append(el("h2",{},L("howMany")),el("div",{class:"nums"},...nums));
+      modes=[["simple","🎩 "+L("mSimple")],["chaos","🔥 "+L("mChaos")]].map(([k,n])=>{const b=btn(n,()=>send({a:"mode",k}),"mark");b.dataset.k=k;return b});
+      app.append(el("h2",{},L("mode")),el("div",{class:"row"},...modes));
       const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});if(V)num.value=V.rounds};
       num=el("input",{class:"field",type:"number",min:1,max:MAXR,ariaLabel:L("rounds"),onchange:()=>set(+num.value)});
       less=btn("−",()=>set(V.rounds-1),"alt"); less.ariaLabel=L("fewer"); more=btn("+",()=>set(V.rounds+1),"alt"); more.ariaLabel=L("moreR");
       step=el("div",{class:"step-r"},el("b",{},L("rounds")),less,num,more);
       start=btn(L("start"),()=>send({a:"start"}),"start");
     }
-    app.append(list,wait); if(start) app.append(el("div",{class:"row"},step,start),even,fans);
+    app.append(modeP,list,wait); if(start) app.append(el("div",{class:"row"},step,start),even,fans);
     let was=null;
     return v=>{
       const free=Math.max(0,v.size-v.p.length);
       list.replaceChildren(...v.p.map((p,i)=>seat(p,(i===0?" "+L("host"):"")+(i===v.me?" "+L("you"):""))),...Array.from({length:free},()=>el("div",{class:"seat dim"},el("div",{class:"empty"},"?"),L("free"))));
       wait.textContent=fan?L("watchWait"):(free?L("waiting",free):L(v.me===0?"readyHost":"readyGuest"))+(v.size===2?" "+L("botNote"):"");
+      const ch=v.mode==="chaos"; modes.forEach(b=>b.ariaPressed=String(b.dataset.k===v.mode));
+      modeP.replaceChildren(...(v.me===0?[]:[el("b",{},(ch?"🔥 ":"🎩 ")+L(ch?"mChaos":"mSimple")+". ")]),L(ch?"mChaosD":"mSimpleD"));
       nums.forEach((b,i)=>{b.ariaPressed=String(i+2===v.size);b.disabled=i+2<v.p.length});
       if(!start) return;
       start.disabled=free>0; if(document.activeElement!==num) num.value=v.rounds;
@@ -234,6 +245,12 @@ const SCREENS={
       fans.replaceChildren(el("div",{class:"fanbox"},el("span",{},L("watchCode")+" ",el("b",{class:"big"},v.watch)),el("span",{class:"dim"},L("fans",v.fans)),el("span",{class:"dim"},L("watchNote"))),show);
       if(http){const c=btn(L("watchCopy"),()=>copyLink(c,v.watch),"alt small");fans.append(c)}
     };
+  },
+  bank(v){
+    const t=el("div",{class:"big time"}), table=el("table"), s=[...v.p].sort((a,b)=>b.money-a.money);
+    s.forEach(p=>table.append(el("tr",{},el("td",{},`${1+s.filter(q=>q.money>p.money).length}. ${p.name}`),el("td",{},String(p.money)))));
+    app.replaceChildren(el("h1",{class:"allin"},"🔥 "+L("bank")),el("p",{class:"bubble"},L("bankD")),table,t,...(v.me===0?[btn(L("bankGo"),()=>send({a:"next"}),"go")]:[]));
+    [196,247,294,392].forEach((f,i)=>setTimeout(()=>beep(f,.3,"sawtooth"),i*170)); countdown(t);
   },
   peek(v){
     const t=el("div",{class:"big time"}), mine=v.me===v.insider;
@@ -363,6 +380,9 @@ const SCREENS={
       v.p.forEach((p,i)=>{
         const voted=r.truth!==null&&i in r.votes, mark=voted?(r.votes[i]?"👍":"👎")+(r.votes[i]===r.truth?"✅":"❌"):"";
         if(r.diff[i]||voted) sums.append(el("span",{class:"chip"},avatar(p),p.name,el("span",{class:r.diff[i]>=0?"good":"bad",style:"font-weight:800"},sign(r.diff[i])||"0"),mark))});
+      const bonus=(icon,s,n)=>extra.append(el("p",{class:"good late"},icon+" "+s+" +"+n));
+      (r.sets||[]).forEach(x=>bonus(KINDS[x.k],L("setDone",v.p[x.i].name,L("k_"+x.k)),SETPAY));
+      (r.tasks||[]).forEach(x=>bonus("🎯",L("taskDone",v.p[x.i].name,L("tk_"+x.k)),TASKPAY));
       if(r.insured) extra.append(el("p",{class:"good late"},"🧯 "+L("insured",r.insured)));
       const finish=()=>{
         if(!box.isConnected) return;
@@ -393,7 +413,7 @@ const SCREENS={
       const place=1+s.filter(p=>p.money>s[i].money).length;
       pod.append(el("div",{},avatar(s[i]),s[i].name,el("div",{class:"step",style:`height:${[118,82,54][place-1]}px`},String(place))))}});
     s.forEach(p=>table.append(el("tr",{},el("td",{},`${1+s.filter(q=>q.money>p.money).length}. ${p.name}`),el("td",{},String(p.money)))));
-    const icons={tLiar:"🤥",tNaive:"🐑",tSleuth:"🔎",tShark:"💎",tJunk:"🗑️"};
+    const icons={tLiar:"🤥",tNaive:"🐑",tSleuth:"🔎",tShark:"💎",tJunk:"🗑️",tTask:"🎯"};
     const tt=el("div",{class:"titles"},...v.titles.map(t=>el("div",{},el("span",{},icons[t.k]),el("div",{},el("small",{},L(t.k)),el("b",{},v.p[t.i].name)))));
     app.replaceChildren(el("h1",{},w.length>1?L("tie"):L("wins",w[0].name)),el("div",{class:"duo"},pod,tt),table,
       v.me===0?btn(L("rematch"),()=>send({a:"lobby"}),"go"):el("p",{class:"dim"},L("hostRematch")));
