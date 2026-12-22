@@ -89,6 +89,12 @@ function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,
 const itemName=it=>I18N[LANG].items[it.i];
 // Порядок: uk, en, de, fr, pl, zh
 const MORE={
+menu:["Меню","Menu","Menü","Menu","Menu","菜单"],
+toMenu:["Назад у меню","Back to menu","Zurück zum Menü","Retour au menu","Wróć do menu","返回菜单"],
+leave:["Вийти","Leave","Verlassen","Quitter","Wyjdź","离开"],
+leaveHost:["Якщо вийдеш, кімната закриється для всіх.","If you leave, the room closes for everyone.","Wenn du gehst, schließt der Raum für alle.","Si tu pars, le salon se ferme pour tout le monde.","Jeśli wyjdziesz, pokój zamknie się dla wszystkich.","如果你离开，房间会对所有人关闭。"],
+leaveGame:["Гра триватиме без тебе. Повернутися можна за тим самим кодом.","The game will go on without you. You can come back with the same code.","Das Spiel geht ohne dich weiter. Mit demselben Code kommst du zurück.","La partie continuera sans toi. Tu peux revenir avec le même code.","Gra potoczy się dalej bez ciebie. Wrócisz z tym samym kodem.","游戏会继续进行。你可以用同一个代码回来。"],
+byeHost:["Хост закрив кімнату.","The host closed the room.","Der Host hat den Raum geschlossen.","L'hôte a fermé le salon.","Gospodarz zamknął pokój.","房主关闭了房间。"],
 sound:["Звук","Sound","Ton","Son","Dźwięk","声音"],
 music:["Музика","Music","Musik","Musique","Muzyka","音乐"],
 fx:["Кнопки й ефекти","Buttons and effects","Tasten und Effekte","Boutons et effets","Przyciski i efekty","按钮和音效"],

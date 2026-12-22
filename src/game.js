@@ -55,17 +55,24 @@ let netKey="";
 function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
 
 /* ===== Хост: єдине місце, де живе стан гри ===== */
+// Вихід у меню: кожна роль закриває свій зв'язок по-своєму
+let leave=null, beats=[];
+function closeRoom(){
+  const p=peer, a=air; for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send({t:"bye"}); onAir({t:"bye"});
+  beats.forEach(clearInterval); H=null;V=null;air=null;peer=null;leave=null;key="";room=asked="";
+  setTimeout(()=>{p.destroy();if(a)a.end(true)},500); net(""); home();
+}
 function hostRoom(){
   net("creating"); room=rand(5);
   const p=peer=new Peer(ROOMS+room);
   p.on("open",()=>{
     net(""); if(H) return;
     H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
-    setInterval(hostTick,100); setInterval(hostPing,3000); sync();
+    beats=[setInterval(hostTick,100),setInterval(hostPing,3000)]; leave=closeRoom; sync();
   });
   p.on("connection",c=>wire(c)); revive(p);
   p.on("error",e=>{
-    if(H) return; p.destroy();
+    if(H||p!==peer) return; p.destroy();
     if(e.type==="unavailable-id") return hostRoom();
     net(""); home("eCreate");
   });
@@ -95,17 +102,17 @@ async function dial(b,sub,onMsg){
 }
 let opening=false, airAt=0, crowdAt=0, crowdN=0;
 async function openWatch(){
-  if(air||opening) return; opening=true;
+  if(air||opening) return; opening=true; const mine=H;
   for(const b of Object.keys(BROKERS)){
     const code=b+rand(5);
-    try{air=await dial(b,PREFIX+code+"/in",fanMsg);H.watch=code;break}catch(e){}
+    try{const c=await dial(b,PREFIX+code+"/in",fanMsg);if(H!==mine){c.end(true);opening=false;return}air=c;H.watch=code;break}catch(e){}
   }
-  opening=false; if(!air) toast(L("watchFail")); sync();
+  opening=false; if(H!==mine) return; if(!air) toast(L("watchFail")); sync();
 }
 function onAir(m){if(air&&air.connected){airAt=Date.now();air.publish(PREFIX+H.watch+"/out",JSON.stringify(m))}}
 // Глядач може лише заявити про себе, кинути реакцію та проголосувати за подію
 function fanMsg(m){
-  if(!m||typeof m.id!=="string"||m.id.length>24) return;
+  if(!H||!m||typeof m.id!=="string"||m.id.length>24) return;
   const now=Date.now(); let w=H.w.find(x=>x.id===m.id);
   if(!w){if(H.w.length>=MAXW)return; w={id:m.id,ov:""};H.w.push(w);H.fresh=true}
   w.seen=now;
@@ -117,6 +124,7 @@ function hostMsg(c,m){
   if(!m||typeof m!=="object"||!H) return;
   const p=H.p.find(x=>x.conn===c);
   if(p) p.seen=Date.now();
+  if(m.t==="leave") return drop(c);
   if(m.t==="join"){
     if(p||typeof m.token!=="string"||m.token.length<10) return;
     const old=H.p.find((x,i)=>i>0&&x.token===m.token);
@@ -310,15 +318,15 @@ function sync(){
 /* ===== Глядач ===== */
 async function watchRoom(code){
   room=code; net("connecting"); const id=rand(14); let seen=Date.now(), c=null;
-  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);fan=null;V=null;key="";net("");home(k)};
+  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);c=null;fan=null;leave=null;V=null;key="";net("");home(k)};
   const say=m=>{if(c&&c.connected)c.publish(PREFIX+code+"/in",JSON.stringify({...m,id}))};
   let t=0, hi=0;
   try{
     c=await dial(code[0],PREFIX+code+"/out",m=>{
-      seen=Date.now(); if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
+      seen=Date.now(); if(m.t==="bye"){room=asked="";stop("byeHost")} else if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
     });
   }catch(e){return stop("eNet")}
-  fan=say; seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
+  fan=say; leave=()=>stop(""); seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
   t=setInterval(()=>{if(Date.now()-seen>12000){if(!V)stop("eNoRoom");else net("lost")}},1000);
 }
 let fan=null;
@@ -327,7 +335,12 @@ let fan=null;
 function joinRoom(code){
   if(code.length===6) return watchRoom(code);
   room=code; net("connecting"); let stopped=false, lastSeen=0, retry=null;
-  const fail=t=>{stopped=true;clearInterval(watch);link=null;V=null;key="";peer.destroy();net("");home(t)};
+  const fail=t=>{
+    if(stopped) return; stopped=true; clearInterval(watch); clearTimeout(retry); const p=peer;
+    if(link&&link.open) link.send({t:"leave"}); setTimeout(()=>p.destroy(),400);
+    link=null;V=null;leave=null;key="";net("");home(t);
+  };
+  leave=()=>fail("");
   const again=()=>{if(stopped||retry)return;net("lost");retry=setTimeout(()=>{retry=null;connect()},2500)};
   function connect(){
     if(stopped) return;
@@ -337,13 +350,13 @@ function joinRoom(code){
     c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
     c.on("data",m=>{
       if(c!==link||!m) return; lastSeen=Date.now();
-      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else incoming(m);
+      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else if(m.t==="bye"){room=asked="";fail("byeHost")} else incoming(m);
     });
     c.on("close",()=>{if(c===link)again()});
   }
   peer=new Peer(); let first=true;
   peer.on("open",()=>{if(first){first=false;connect()}});
-  peer.on("error",e=>{if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
+  peer.on("error",e=>{if(stopped)return; if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
   const watch=setInterval(()=>{
     if(!link||Date.now()-lastSeen<15000) return;
     if(!V) fail("eHost"); else{lastSeen=Date.now();again()}

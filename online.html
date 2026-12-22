@@ -27,6 +27,8 @@ body[data-phase=talk] #stage,body[data-phase=peek] #stage{filter:brightness(.62)
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 #net{grid-row:1;z-index:9;background:var(--gold);color:var(--ink);text-align:center;padding:8px;font-weight:600;margin-top:36px}
 #mute{position:fixed;right:6px;top:6px;z-index:9;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px}
+#back{position:fixed;left:8px;top:7px;z-index:9;height:40px;padding:0 15px;display:flex;gap:7px;align-items:center;font-size:16px}
+.asktext{margin:4px auto 16px;font-size:18px}
 #lang{position:fixed;right:7px;bottom:10px;z-index:10;width:50px;height:50px;padding:0;border-radius:50%;background:none;box-shadow:0 5px 14px #0009}
 #lang svg{display:block;width:100%;height:100%}
 #sound{position:fixed;right:8px;top:54px;z-index:10;width:min(270px,92vw);padding:14px;display:grid;gap:14px;background:var(--paper);color:var(--ink);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:92% 0;animation:unfold .18s ease-out}
@@ -235,6 +237,8 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  #val{top:-14px}
  #net{margin-top:24px}
  #mute{top:4px;right:4px;width:38px;height:38px}
+ #back{top:4px;left:4px;width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:19px}
+ #back span{display:none}
  #lang{width:44px;height:44px;right:8px;bottom:calc(7px + var(--safe))}
  #langs{bottom:calc(60px + var(--safe))}
  button{padding:12px 16px}
@@ -317,7 +321,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  body:has(#app input:focus) :is(.acts,.go){bottom:8px}
  #toast{top:96px;width:92vw;max-width:none}
  #toast div{padding:6px 12px;font-size:15px}
- .info-r{flex-wrap:nowrap;gap:4px;padding:0 46px 4px 8px}
+ .info-r{flex-wrap:nowrap;gap:4px;padding:0 46px 4px}
  .info-r .chip{font-size:13px;padding:2px 8px;overflow-wrap:normal}
  .hero .mascot{width:108px}
  body[data-phase=lobby] .row:not(.fans){flex-wrap:nowrap;gap:8px}
@@ -365,6 +369,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 </section>
 <div id="langs" hidden></div>
 <button id="lang" type="button" aria-expanded="false" aria-controls="langs"><svg viewBox="0 0 60 60" aria-hidden="true"><defs><clipPath id="gc"><circle cx="30" cy="30" r="26"/></clipPath><radialGradient id="gs" cx=".35" cy=".3" r=".8"><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#04122e" stop-opacity=".6"/></radialGradient><g id="gl"><path d="M4 13q8-6 17-3l4 5-6 4-2 6-5 1-3-4-5-2ZM16 29q8-1 11 5-1 7-6 10l-3 9-4-8-2-9Z"/><path d="M39 12q6-5 14-3l14 1 6 6-6 5-3 7-5-4-5 1-3-4-6 1-6-3ZM40 25q8-2 12 3l3 4-5 5-3 9-5-2-1-8-4-6ZM68 38q6-3 9 1l-1 6-7 1Z"/></g></defs><circle cx="30" cy="30" r="26" fill="#2f8fe0"/><g clip-path="url(#gc)"><g class="land" fill="#4fbf5b"><use href="#gl"/><use href="#gl" x="84"/></g><path d="M6 4h48v5q-24 5-48 0Z" fill="#fff"/><path d="M12 56q18-6 36 0Z" fill="#fff"/></g><circle cx="30" cy="30" r="26" fill="url(#gs)" stroke="#231512" stroke-width="3"/></svg></button>
+<button id="back" class="alt" type="button" hidden>←<span></span></button>
 <div id="sound" hidden></div>
 <button id="mute" class="alt" type="button" aria-expanded="false" aria-controls="sound">🔊</button>
 <canvas id="fx"></canvas>
@@ -427,17 +432,24 @@ let netKey="";
 function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
 
 /* ===== Хост: єдине місце, де живе стан гри ===== */
+// Вихід у меню: кожна роль закриває свій зв'язок по-своєму
+let leave=null, beats=[];
+function closeRoom(){
+  const p=peer, a=air; for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send({t:"bye"}); onAir({t:"bye"});
+  beats.forEach(clearInterval); H=null;V=null;air=null;peer=null;leave=null;key="";room=asked="";
+  setTimeout(()=>{p.destroy();if(a)a.end(true)},500); net(""); home();
+}
 function hostRoom(){
   net("creating"); room=rand(5);
   const p=peer=new Peer(ROOMS+room);
   p.on("open",()=>{
     net(""); if(H) return;
     H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
-    setInterval(hostTick,100); setInterval(hostPing,3000); sync();
+    beats=[setInterval(hostTick,100),setInterval(hostPing,3000)]; leave=closeRoom; sync();
   });
   p.on("connection",c=>wire(c)); revive(p);
   p.on("error",e=>{
-    if(H) return; p.destroy();
+    if(H||p!==peer) return; p.destroy();
     if(e.type==="unavailable-id") return hostRoom();
     net(""); home("eCreate");
   });
@@ -467,17 +479,17 @@ async function dial(b,sub,onMsg){
 }
 let opening=false, airAt=0, crowdAt=0, crowdN=0;
 async function openWatch(){
-  if(air||opening) return; opening=true;
+  if(air||opening) return; opening=true; const mine=H;
   for(const b of Object.keys(BROKERS)){
     const code=b+rand(5);
-    try{air=await dial(b,PREFIX+code+"/in",fanMsg);H.watch=code;break}catch(e){}
+    try{const c=await dial(b,PREFIX+code+"/in",fanMsg);if(H!==mine){c.end(true);opening=false;return}air=c;H.watch=code;break}catch(e){}
   }
-  opening=false; if(!air) toast(L("watchFail")); sync();
+  opening=false; if(H!==mine) return; if(!air) toast(L("watchFail")); sync();
 }
 function onAir(m){if(air&&air.connected){airAt=Date.now();air.publish(PREFIX+H.watch+"/out",JSON.stringify(m))}}
 // Глядач може лише заявити про себе, кинути реакцію та проголосувати за подію
 function fanMsg(m){
-  if(!m||typeof m.id!=="string"||m.id.length>24) return;
+  if(!H||!m||typeof m.id!=="string"||m.id.length>24) return;
   const now=Date.now(); let w=H.w.find(x=>x.id===m.id);
   if(!w){if(H.w.length>=MAXW)return; w={id:m.id,ov:""};H.w.push(w);H.fresh=true}
   w.seen=now;
@@ -489,6 +501,7 @@ function hostMsg(c,m){
   if(!m||typeof m!=="object"||!H) return;
   const p=H.p.find(x=>x.conn===c);
   if(p) p.seen=Date.now();
+  if(m.t==="leave") return drop(c);
   if(m.t==="join"){
     if(p||typeof m.token!=="string"||m.token.length<10) return;
     const old=H.p.find((x,i)=>i>0&&x.token===m.token);
@@ -682,15 +695,15 @@ function sync(){
 /* ===== Глядач ===== */
 async function watchRoom(code){
   room=code; net("connecting"); const id=rand(14); let seen=Date.now(), c=null;
-  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);fan=null;V=null;key="";net("");home(k)};
+  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);c=null;fan=null;leave=null;V=null;key="";net("");home(k)};
   const say=m=>{if(c&&c.connected)c.publish(PREFIX+code+"/in",JSON.stringify({...m,id}))};
   let t=0, hi=0;
   try{
     c=await dial(code[0],PREFIX+code+"/out",m=>{
-      seen=Date.now(); if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
+      seen=Date.now(); if(m.t==="bye"){room=asked="";stop("byeHost")} else if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
     });
   }catch(e){return stop("eNet")}
-  fan=say; seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
+  fan=say; leave=()=>stop(""); seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
   t=setInterval(()=>{if(Date.now()-seen>12000){if(!V)stop("eNoRoom");else net("lost")}},1000);
 }
 let fan=null;
@@ -699,7 +712,12 @@ let fan=null;
 function joinRoom(code){
   if(code.length===6) return watchRoom(code);
   room=code; net("connecting"); let stopped=false, lastSeen=0, retry=null;
-  const fail=t=>{stopped=true;clearInterval(watch);link=null;V=null;key="";peer.destroy();net("");home(t)};
+  const fail=t=>{
+    if(stopped) return; stopped=true; clearInterval(watch); clearTimeout(retry); const p=peer;
+    if(link&&link.open) link.send({t:"leave"}); setTimeout(()=>p.destroy(),400);
+    link=null;V=null;leave=null;key="";net("");home(t);
+  };
+  leave=()=>fail("");
   const again=()=>{if(stopped||retry)return;net("lost");retry=setTimeout(()=>{retry=null;connect()},2500)};
   function connect(){
     if(stopped) return;
@@ -709,13 +727,13 @@ function joinRoom(code){
     c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
     c.on("data",m=>{
       if(c!==link||!m) return; lastSeen=Date.now();
-      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else incoming(m);
+      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else if(m.t==="bye"){room=asked="";fail("byeHost")} else incoming(m);
     });
     c.on("close",()=>{if(c===link)again()});
   }
   peer=new Peer(); let first=true;
   peer.on("open",()=>{if(first){first=false;connect()}});
-  peer.on("error",e=>{if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
+  peer.on("error",e=>{if(stopped)return; if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
   const watch=setInterval(()=>{
     if(!link||Date.now()-lastSeen<15000) return;
     if(!V) fail("eHost"); else{lastSeen=Date.now();again()}
@@ -815,6 +833,12 @@ function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,
 const itemName=it=>I18N[LANG].items[it.i];
 // Порядок: uk, en, de, fr, pl, zh
 const MORE={
+menu:["Меню","Menu","Menü","Menu","Menu","菜单"],
+toMenu:["Назад у меню","Back to menu","Zurück zum Menü","Retour au menu","Wróć do menu","返回菜单"],
+leave:["Вийти","Leave","Verlassen","Quitter","Wyjdź","离开"],
+leaveHost:["Якщо вийдеш, кімната закриється для всіх.","If you leave, the room closes for everyone.","Wenn du gehst, schließt der Raum für alle.","Si tu pars, le salon se ferme pour tout le monde.","Jeśli wyjdziesz, pokój zamknie się dla wszystkich.","如果你离开，房间会对所有人关闭。"],
+leaveGame:["Гра триватиме без тебе. Повернутися можна за тим самим кодом.","The game will go on without you. You can come back with the same code.","Das Spiel geht ohne dich weiter. Mit demselben Code kommst du zurück.","La partie continuera sans toi. Tu peux revenir avec le même code.","Gra potoczy się dalej bez ciebie. Wrócisz z tym samym kodem.","游戏会继续进行。你可以用同一个代码回来。"],
+byeHost:["Хост закрив кімнату.","The host closed the room.","Der Host hat den Raum geschlossen.","L'hôte a fermé le salon.","Gospodarz zamknął pokój.","房主关闭了房间。"],
 sound:["Звук","Sound","Ton","Son","Dźwięk","声音"],
 music:["Музика","Music","Musik","Musique","Muzyka","音乐"],
 fx:["Кнопки й ефекти","Buttons and effects","Tasten und Effekte","Boutons et effets","Przyciski i efekty","按钮和音效"],
@@ -901,9 +925,10 @@ function tone(out,type,f,t,d,g,f2){
   o.connect(a).connect(out); o.start(t); o.stop(t+d+.02);
 }
 function hiss(out,kind,f,t,d,g){
-  const s=audio.createBufferSource(), q=audio.createBiquadFilter(), a=audio.createGain(); s.buffer=noise; q.type=kind; q.frequency.value=f; q.Q.value=kind==="bandpass"?2.5:.7;
+  const s=audio.createBufferSource(), q=audio.createBiquadFilter(), a=audio.createGain(); s.buffer=noise; s.loop=true; q.type=kind; q.frequency.value=f; q.Q.value=kind==="bandpass"?2.5:.7;
   a.gain.setValueAtTime(g,t); a.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(q).connect(a).connect(out); s.start(t); s.stop(t+d);
 }
+const swish=()=>{if(vol.fx&&wakeAudio())hiss(fxOut,"lowpass",900,audio.currentTime,.42,.16)};
 // Кнопки стукають, як маленький молоток: головні нижче, другорядні вище
 function tap(b){
   if(!vol.fx||!wakeAudio()) return;
@@ -1031,14 +1056,28 @@ function tick(now){
   }
   cx.globalAlpha=1; raf=bits.length?requestAnimationFrame(tick):0;
 }
-function curtain(){
-  if(calm.matches) return;
-  for(const id of ["cl","cr"]){
-    const c=$(id); c.getAnimations().forEach(a=>a.cancel()); clearTimeout(c.guard); c.classList.add("shut");
-    const move=c.animate([{transform:"translateX(0)"},{transform:"translateX(0)",offset:.25},{transform:getComputedStyle(c).transform}],{duration:1100,easing:"ease-in-out"});
-    const open=()=>{clearTimeout(c.guard);move.cancel();c.classList.remove("shut")};
-    move.onfinish=open; c.guard=setTimeout(open,1400);
-  }
+// Штори з'їжджаються, за ними міняється екран (swap), і вони роз'їжджаються вже на новому
+let shutting=false, swapAt=0, openAt=0;
+function curtain(swap){
+  if(calm.matches) return swap();
+  clearTimeout(swapAt); clearTimeout(openAt); shutting=true; app.inert=true; bits=[];
+  const both=["cl","cr"].map($), quick=both.map(c=>{
+    const from=getComputedStyle(c).transform; c.getAnimations().forEach(a=>a.cancel()); c.classList.add("shut");
+    return c.animate([{transform:from},{transform:"translateX(0)"}],{duration:430,easing:"cubic-bezier(.5,0,.8,1)",fill:"forwards"});
+  });
+  swish();
+  swapAt=setTimeout(()=>{
+    shutting=false; app.inert=false;
+    try{swap()}finally{
+      scrollTo(0,0);
+      both.forEach((c,i)=>{
+        quick[i].cancel(); const wide=getComputedStyle(c).transform;
+        c.animate([{transform:"translateX(0)"},{transform:"translateX(0)",offset:.2},{transform:wide}],{duration:850,easing:"ease-in-out"});
+      });
+      setTimeout(()=>{if(!shutting)swish()},170);
+      openAt=setTimeout(()=>both.forEach(c=>{c.getAnimations().forEach(a=>a.cancel());c.classList.remove("shut")}),870);
+    }
+  },470);
 }
 const pop=n=>{if(!calm.matches)n.animate([{transform:"scale(1.35) rotate(-3deg)"},{transform:"none"}],{duration:260,easing:"ease-out"})};
 function knock(){beep(130,.18,"triangle");setTimeout(()=>beep(95,.25,"triangle"),140)}
@@ -1083,6 +1122,7 @@ function labels(){
   document.documentElement.lang=LANG==="zh"?"zh-CN":LANG; document.title=L("title");
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
   langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound();
+  $("back").lastChild.textContent=L("menu"); $("back").ariaLabel=$("back").title=L("toMenu");
   const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
 }
@@ -1090,7 +1130,7 @@ function setLang(v){
   openLangs(false); globe.focus(); if(v===LANG) return;
   LANG=v; try{localStorage.setItem("la-lang",LANG)}catch(e){}
   labels();
-  if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
+  if(shutting) key=""; else if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
 }
 const isWatch=c=>c.length===6&&Object.hasOwn(BROKERS,c[0]);
 // Читає ключ і код кімнати з посилання та прибирає їх з адресного рядка, щоб не засвітити на стрімі
@@ -1109,14 +1149,28 @@ function locked(err){
   const box=el("input",{class:"field",placeholder:L("lockPh"),ariaLabel:L("lockPh"),autocomplete:"off",value:isWatch(asked)?asked:"",onkeydown:e=>{if(e.key==="Enter")go()}});
   const go=async()=>{
     const s=box.value.trim(), q=new URLSearchParams(s.split("#")[1]||""), code=(q.get("r")||s).toUpperCase(), k=(q.get("k")||s).toUpperCase();
-    if(await unlock(k)){if(q.get("r"))room=asked=code;return home()}
+    if(await unlock(k)){if(q.get("r"))room=asked=code;return curtain(()=>home())}
     if(isWatch(code)){app.querySelectorAll("button").forEach(b=>b.disabled=true);return joinRoom(code)}
     errKey="eKey";msg.textContent=L("eKey");box.focus();
   };
   $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),el("p",{},L("lockD")),el("div",{class:"row"},box,btn(L("lockGo"),go)),msg)));
 }
+// Вихід питає підтвердження лише тоді, коли є що втратити
+const backBtn=$("back");
+backBtn.onclick=()=>{
+  if(!V||!leave||shutting) return;
+  const others=V.me===0&&V.p.filter(p=>!p.bot&&p.on).length>1, busy=V.me>=0&&!["lobby","end"].includes(V.phase);
+  if(!others&&!busy) return leave();
+  const d=el("dialog",{class:"look"},el("p",{class:"asktext"},L(V.me===0?"leaveHost":"leaveGame")),el("div",{class:"row"},btn(L("leave"),()=>{d.close();if(leave)leave()}),btn(L("cancel"),()=>d.close(),"alt")));
+  d.onclose=()=>d.remove(); document.body.append(d); d.showModal();
+};
 function home(err){
+  const ph=document.body.dataset.phase; clearInterval(clock); update=null; backBtn.hidden=true;
+  if(ph&&ph!=="home"){
+    document.querySelectorAll("dialog").forEach(d=>d.close()); openChat(false);
+    return curtain(()=>{document.body.dataset.phase="home";$("log").replaceChildren();home(err)});
+  }
   if(!KEY) return locked(err);
   errKey=err||"";
   const name=el("input",{class:"field",maxLength:14,placeholder:L("name"),ariaLabel:L("name"),value:myName,oninput:e=>myName=e.target.value});
@@ -1139,8 +1193,14 @@ function home(err){
 }
 // Екран будується раз на фазу, далі лише оновлюється: інакше кліки губилися б посеред торгів
 let raise=null;
+// На ці екрани переходимо через штору: стара сцена ховається, нова з'являється вже за нею
 function render(v){
-  V=v; deadline=performance.now()+v.left; $("chat").hidden=false; document.body.dataset.phase=v.phase;
+  v.at=performance.now(); V=v; if(shutting) return;
+  if(document.body.dataset.phase!==v.phase&&["lobby","peek","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
+  show(v);
+}
+function show(v){
+  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; document.body.dataset.phase=v.phase;
   $("chat").querySelector("form").hidden=v.me<0;
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
@@ -1250,7 +1310,7 @@ const SCREENS={
     if(v.me===0){
       nums=[2,3,4,5,6,7,8].map(n=>btn(String(n),()=>send({a:"size",n})));
       app.append(el("h2",{},L("howMany")),el("div",{class:"nums"},...nums));
-      const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});num.value=V.rounds};
+      const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});if(V)num.value=V.rounds};
       num=el("input",{class:"field",type:"number",min:1,max:MAXR,ariaLabel:L("rounds"),onchange:()=>set(+num.value)});
       less=btn("−",()=>set(V.rounds-1),"alt"); less.ariaLabel=L("fewer"); more=btn("+",()=>set(V.rounds+1),"alt"); more.ariaLabel=L("moreR");
       step=el("div",{class:"step-r"},el("b",{},L("rounds")),less,num,more);
@@ -1276,7 +1336,7 @@ const SCREENS={
     };
   },
   peek(v){
-    curtain(); const t=el("div",{class:"big time"}), mine=v.me===v.insider;
+    const t=el("div",{class:"big time"}), mine=v.me===v.insider;
     if(mine){
       if(draft.r!==v.round) draft={r:v.round,text:"",truth:null};
       const fog=v.ev==="fog", push=()=>{go.disabled=!hint.value.trim()||(!fog&&draft.truth===null);send({a:"hint",text:hint.value,truth:draft.truth})};
@@ -1394,7 +1454,6 @@ const SCREENS={
     };
   },
   end(v){
-    curtain();
     const s=[...v.p].sort((a,b)=>b.money-a.money), w=s.filter(p=>p.money===s[0].money), pod=el("div",{class:"podium"}), table=el("table");
     [1,0,2].forEach(i=>{if(s[i]){
       const place=1+s.filter(p=>p.money>s[i].money).length;

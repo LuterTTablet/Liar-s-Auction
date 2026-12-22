@@ -25,9 +25,10 @@ function tone(out,type,f,t,d,g,f2){
   o.connect(a).connect(out); o.start(t); o.stop(t+d+.02);
 }
 function hiss(out,kind,f,t,d,g){
-  const s=audio.createBufferSource(), q=audio.createBiquadFilter(), a=audio.createGain(); s.buffer=noise; q.type=kind; q.frequency.value=f; q.Q.value=kind==="bandpass"?2.5:.7;
+  const s=audio.createBufferSource(), q=audio.createBiquadFilter(), a=audio.createGain(); s.buffer=noise; s.loop=true; q.type=kind; q.frequency.value=f; q.Q.value=kind==="bandpass"?2.5:.7;
   a.gain.setValueAtTime(g,t); a.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(q).connect(a).connect(out); s.start(t); s.stop(t+d);
 }
+const swish=()=>{if(vol.fx&&wakeAudio())hiss(fxOut,"lowpass",900,audio.currentTime,.42,.16)};
 // Кнопки стукають, як маленький молоток: головні нижче, другорядні вище
 function tap(b){
   if(!vol.fx||!wakeAudio()) return;

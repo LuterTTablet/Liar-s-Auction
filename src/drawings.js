@@ -58,14 +58,28 @@ function tick(now){
   }
   cx.globalAlpha=1; raf=bits.length?requestAnimationFrame(tick):0;
 }
-function curtain(){
-  if(calm.matches) return;
-  for(const id of ["cl","cr"]){
-    const c=$(id); c.getAnimations().forEach(a=>a.cancel()); clearTimeout(c.guard); c.classList.add("shut");
-    const move=c.animate([{transform:"translateX(0)"},{transform:"translateX(0)",offset:.25},{transform:getComputedStyle(c).transform}],{duration:1100,easing:"ease-in-out"});
-    const open=()=>{clearTimeout(c.guard);move.cancel();c.classList.remove("shut")};
-    move.onfinish=open; c.guard=setTimeout(open,1400);
-  }
+// Штори з'їжджаються, за ними міняється екран (swap), і вони роз'їжджаються вже на новому
+let shutting=false, swapAt=0, openAt=0;
+function curtain(swap){
+  if(calm.matches) return swap();
+  clearTimeout(swapAt); clearTimeout(openAt); shutting=true; app.inert=true; bits=[];
+  const both=["cl","cr"].map($), quick=both.map(c=>{
+    const from=getComputedStyle(c).transform; c.getAnimations().forEach(a=>a.cancel()); c.classList.add("shut");
+    return c.animate([{transform:from},{transform:"translateX(0)"}],{duration:430,easing:"cubic-bezier(.5,0,.8,1)",fill:"forwards"});
+  });
+  swish();
+  swapAt=setTimeout(()=>{
+    shutting=false; app.inert=false;
+    try{swap()}finally{
+      scrollTo(0,0);
+      both.forEach((c,i)=>{
+        quick[i].cancel(); const wide=getComputedStyle(c).transform;
+        c.animate([{transform:"translateX(0)"},{transform:"translateX(0)",offset:.2},{transform:wide}],{duration:850,easing:"ease-in-out"});
+      });
+      setTimeout(()=>{if(!shutting)swish()},170);
+      openAt=setTimeout(()=>both.forEach(c=>{c.getAnimations().forEach(a=>a.cancel());c.classList.remove("shut")}),870);
+    }
+  },470);
 }
 const pop=n=>{if(!calm.matches)n.animate([{transform:"scale(1.35) rotate(-3deg)"},{transform:"none"}],{duration:260,easing:"ease-out"})};
 function knock(){beep(130,.18,"triangle");setTimeout(()=>beep(95,.25,"triangle"),140)}

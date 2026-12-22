@@ -14,6 +14,7 @@ function labels(){
   document.documentElement.lang=LANG==="zh"?"zh-CN":LANG; document.title=L("title");
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
   langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound();
+  $("back").lastChild.textContent=L("menu"); $("back").ariaLabel=$("back").title=L("toMenu");
   const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
 }
@@ -21,7 +22,7 @@ function setLang(v){
   openLangs(false); globe.focus(); if(v===LANG) return;
   LANG=v; try{localStorage.setItem("la-lang",LANG)}catch(e){}
   labels();
-  if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
+  if(shutting) key=""; else if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
 }
 const isWatch=c=>c.length===6&&Object.hasOwn(BROKERS,c[0]);
 // Читає ключ і код кімнати з посилання та прибирає їх з адресного рядка, щоб не засвітити на стрімі
@@ -40,14 +41,28 @@ function locked(err){
   const box=el("input",{class:"field",placeholder:L("lockPh"),ariaLabel:L("lockPh"),autocomplete:"off",value:isWatch(asked)?asked:"",onkeydown:e=>{if(e.key==="Enter")go()}});
   const go=async()=>{
     const s=box.value.trim(), q=new URLSearchParams(s.split("#")[1]||""), code=(q.get("r")||s).toUpperCase(), k=(q.get("k")||s).toUpperCase();
-    if(await unlock(k)){if(q.get("r"))room=asked=code;return home()}
+    if(await unlock(k)){if(q.get("r"))room=asked=code;return curtain(()=>home())}
     if(isWatch(code)){app.querySelectorAll("button").forEach(b=>b.disabled=true);return joinRoom(code)}
     errKey="eKey";msg.textContent=L("eKey");box.focus();
   };
   $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),el("p",{},L("lockD")),el("div",{class:"row"},box,btn(L("lockGo"),go)),msg)));
 }
+// Вихід питає підтвердження лише тоді, коли є що втратити
+const backBtn=$("back");
+backBtn.onclick=()=>{
+  if(!V||!leave||shutting) return;
+  const others=V.me===0&&V.p.filter(p=>!p.bot&&p.on).length>1, busy=V.me>=0&&!["lobby","end"].includes(V.phase);
+  if(!others&&!busy) return leave();
+  const d=el("dialog",{class:"look"},el("p",{class:"asktext"},L(V.me===0?"leaveHost":"leaveGame")),el("div",{class:"row"},btn(L("leave"),()=>{d.close();if(leave)leave()}),btn(L("cancel"),()=>d.close(),"alt")));
+  d.onclose=()=>d.remove(); document.body.append(d); d.showModal();
+};
 function home(err){
+  const ph=document.body.dataset.phase; clearInterval(clock); update=null; backBtn.hidden=true;
+  if(ph&&ph!=="home"){
+    document.querySelectorAll("dialog").forEach(d=>d.close()); openChat(false);
+    return curtain(()=>{document.body.dataset.phase="home";$("log").replaceChildren();home(err)});
+  }
   if(!KEY) return locked(err);
   errKey=err||"";
   const name=el("input",{class:"field",maxLength:14,placeholder:L("name"),ariaLabel:L("name"),value:myName,oninput:e=>myName=e.target.value});
@@ -70,8 +85,14 @@ function home(err){
 }
 // Екран будується раз на фазу, далі лише оновлюється: інакше кліки губилися б посеред торгів
 let raise=null;
+// На ці екрани переходимо через штору: стара сцена ховається, нова з'являється вже за нею
 function render(v){
-  V=v; deadline=performance.now()+v.left; $("chat").hidden=false; document.body.dataset.phase=v.phase;
+  v.at=performance.now(); V=v; if(shutting) return;
+  if(document.body.dataset.phase!==v.phase&&["lobby","peek","end"].includes(v.phase)) return curtain(()=>{if(V)show(V)});
+  show(v);
+}
+function show(v){
+  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; document.body.dataset.phase=v.phase;
   $("chat").querySelector("form").hidden=v.me<0;
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
@@ -181,7 +202,7 @@ const SCREENS={
     if(v.me===0){
       nums=[2,3,4,5,6,7,8].map(n=>btn(String(n),()=>send({a:"size",n})));
       app.append(el("h2",{},L("howMany")),el("div",{class:"nums"},...nums));
-      const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});num.value=V.rounds};
+      const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});if(V)num.value=V.rounds};
       num=el("input",{class:"field",type:"number",min:1,max:MAXR,ariaLabel:L("rounds"),onchange:()=>set(+num.value)});
       less=btn("−",()=>set(V.rounds-1),"alt"); less.ariaLabel=L("fewer"); more=btn("+",()=>set(V.rounds+1),"alt"); more.ariaLabel=L("moreR");
       step=el("div",{class:"step-r"},el("b",{},L("rounds")),less,num,more);
@@ -207,7 +228,7 @@ const SCREENS={
     };
   },
   peek(v){
-    curtain(); const t=el("div",{class:"big time"}), mine=v.me===v.insider;
+    const t=el("div",{class:"big time"}), mine=v.me===v.insider;
     if(mine){
       if(draft.r!==v.round) draft={r:v.round,text:"",truth:null};
       const fog=v.ev==="fog", push=()=>{go.disabled=!hint.value.trim()||(!fog&&draft.truth===null);send({a:"hint",text:hint.value,truth:draft.truth})};
@@ -325,7 +346,6 @@ const SCREENS={
     };
   },
   end(v){
-    curtain();
     const s=[...v.p].sort((a,b)=>b.money-a.money), w=s.filter(p=>p.money===s[0].money), pod=el("div",{class:"podium"}), table=el("table");
     [1,0,2].forEach(i=>{if(s[i]){
       const place=1+s.filter(p=>p.money>s[i].money).length;
