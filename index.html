@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Аукціон брехунів онлайн</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;600;800&display=swap">
+<style>
+:root{--wall:#123b36;--wall2:#0a211f;--panel:#0d2b28;--line:#2f655b;--text:#fff4dc;--dim:#a9cdc0;--gold:#ffc83d;--gold2:#b97a10;--red:#d92f3c;--red2:#8b1426;--ink:#231512;--paper:#fff0cf;--edge:clamp(10px,6vw,96px);
+--disp:"Dela Gothic One",Impact,"Arial Black",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--text);font:17px/1.45 Rubik,"Segoe UI",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip;display:grid;grid-template-rows:auto auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--wall2)}
+/* Сцена */
+#stage{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(ellipse 60% 62% at var(--cx,50%) 40%,#3f9a83 0,#1d5a4f 45%,transparent 100%),
+ repeating-linear-gradient(90deg,transparent 0 58px,#0003 58px 60px),var(--wall);transition:filter .6s}
+#stage:after{content:"";position:absolute;inset:auto 0 0;height:17vh;border-top:6px solid #4b2314;background:repeating-linear-gradient(90deg,#8a4a28 0 88px,#6b361c 88px 91px)}
+body[data-phase=talk] #stage,body[data-phase=peek] #stage{filter:brightness(.62) saturate(1.2)}
+.cur{position:fixed;top:0;bottom:0;width:51vw;z-index:0;pointer-events:none;background:repeating-linear-gradient(90deg,#8b1426 0,#d92f3c 17px,#b51f30 28px,#6e0d1d 42px);box-shadow:0 0 34px #000a}
+#cl{left:0;transform:translateX(calc(-51vw + var(--edge)))}
+#cr{right:0;transform:translateX(calc(51vw - var(--edge)))}
+.cur.shut{z-index:6}
+#val{position:fixed;inset:0 0 auto;height:38px;z-index:7;pointer-events:none;background:radial-gradient(circle at 50% 0,#d92f3c 0 27px,var(--gold) 28px 32px,transparent 33px) 50% 0/60px 38px repeat-x}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+#net{grid-row:1;z-index:9;background:var(--gold);color:var(--ink);text-align:center;padding:8px;font-weight:600;margin-top:36px}
+#mute{position:fixed;right:6px;top:6px;z-index:9;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px}
+#lang{position:fixed;right:7px;bottom:10px;z-index:10;width:50px;height:50px;padding:0;border-radius:50%;background:none;box-shadow:0 5px 14px #0009}
+#lang svg{display:block;width:100%;height:100%}
+.land{animation:turn 14s linear infinite}
+@keyframes turn{to{transform:translateX(-84px)}}
+#langs{position:fixed;right:10px;bottom:70px;z-index:10;width:178px;padding:8px;display:grid;gap:4px;background:var(--paper);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:88% 100%;animation:unfold .18s ease-out}
+@keyframes unfold{from{transform:scale(.4);opacity:0}}
+#langs button{background:none;color:var(--ink);box-shadow:none;padding:9px 12px;text-align:left;font-weight:600;border-radius:8px}
+#langs button:hover{background:#ffd97a}
+#langs button[aria-pressed=true]{background:var(--red2);color:#fff}
+#langs :focus-visible{outline-color:var(--ink);outline-offset:-3px}
+:root:lang(zh){--disp:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
+:root:lang(zh) body{font-family:Rubik,"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
+:root:lang(zh) :is(h1,h2,.big,.stamp,.step){font-weight:900}
+/* Гравці вгорі */
+#top{grid-row:2;position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:46px var(--edge) 6px}
+.chip{display:flex;align-items:center;gap:7px;padding:4px 13px 4px 6px;background:var(--panel);border:2px solid var(--line);border-radius:12px;font-size:15px;overflow-wrap:anywhere}
+.chip svg{width:32px;height:32px;flex:none}
+.chip b{color:var(--gold);font-variant-numeric:tabular-nums}
+.chip.in{border-color:var(--red);background:#4c1420}
+.chip.plain{padding-left:13px;font-weight:600}
+.chip.off{opacity:.45;text-decoration:line-through}
+#app{grid-row:3;position:relative;z-index:1;width:100%;max-width:900px;margin:auto;padding:14px calc(var(--edge) + 8px) 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+h1,h2,.big{font-family:var(--disp);font-weight:400;line-height:1.12;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(36px,6.4vw,70px);color:var(--gold);text-shadow:0 3px 0 var(--gold2),0 6px 0 var(--red2),0 12px 22px #0009}
+h2{font-size:clamp(25px,4vw,42px);text-shadow:0 3px 0 #0007}
+p{margin:0;max-width:58ch}
+.dim{color:var(--dim)}.good{color:#8df08a}.bad{color:#ffa596}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+button,input,select{font:inherit}
+button{border:0;border-radius:12px;padding:12px 24px;background:var(--gold);color:var(--ink);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--gold2),0 9px 16px #0006;transition:transform .08s,box-shadow .08s}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--gold2)}
+button:disabled{filter:grayscale(.8) brightness(.6);cursor:not-allowed}
+button.alt{background:#1f6054;color:var(--text);box-shadow:0 5px 0 #0c332d,0 9px 16px #0006}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.field{padding:12px 14px;background:var(--panel);color:var(--text);border:2px solid var(--line);border-radius:12px;width:210px;max-width:100%}
+input::placeholder{color:var(--dim)}
+/* Головна */
+.hero{display:grid;grid-template-columns:minmax(170px,270px) minmax(0,1fr);gap:26px;align-items:center}
+.hero>div{display:flex;flex-direction:column;gap:15px;align-items:flex-start;text-align:left}
+.hero .row{justify-content:flex-start}
+.mascot{width:100%;overflow:visible}
+.gavel{transform-origin:206px 238px;animation:knock 2.6s infinite}
+@keyframes knock{0%,62%,100%{transform:rotate(0)}74%{transform:rotate(-32deg)}82%{transform:rotate(14deg)}88%{transform:rotate(0)}}
+.rules{padding-left:22px;margin:0}.rules li{margin:3px 0}
+/* Лобі */
+.ticket{background:var(--paper);color:var(--ink);padding:12px 44px 16px;border-radius:6px;-webkit-mask:radial-gradient(circle 13px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 13px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.code{font-size:clamp(38px,8vw,68px);letter-spacing:.1em;color:var(--red2);user-select:all}
+.seats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.seat{width:104px;font-size:15px;overflow-wrap:anywhere;line-height:1.2}
+.seat svg{width:84px;height:84px;display:block;margin:0 auto 4px;animation:bob 2.4s ease-in-out infinite}
+.seat:nth-child(even) svg{animation-delay:-1.1s}
+.seat .empty{width:80px;height:80px;margin:2px auto 6px;border:3px dashed var(--dim);border-radius:50%;display:grid;place-items:center;font:30px var(--disp);color:var(--dim)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.nums{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.nums button{width:48px;height:48px;padding:0;font:21px var(--disp)}
+.nums button:not([aria-pressed=true]){background:#1f6054;color:var(--text);box-shadow:0 5px 0 #0c332d}
+/* Ящик */
+.crate{position:relative;width:210px;height:176px;margin-top:22px}
+.crate svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.crate .lid{transition:transform .7s cubic-bezier(.2,.7,.3,1),opacity .7s}
+.crate .loot{position:absolute;left:50%;top:30px;font-size:88px;line-height:1;transform:translate(-50%,40px) scale(.3);opacity:0;transition:transform .7s .15s cubic-bezier(.2,1.7,.4,1),opacity .2s .15s;filter:drop-shadow(0 8px 6px #0008)}
+.crate .rays{position:absolute;left:50%;top:0;width:440px;height:440px;margin:-220px;opacity:0;background:repeating-conic-gradient(#ffc83d88 0 12deg,transparent 12deg 24deg);-webkit-mask:radial-gradient(#000,transparent 68%);mask:radial-gradient(#000,transparent 68%);transition:opacity .5s}
+.crate.shake{animation:sh .5s infinite}
+@keyframes sh{25%{transform:rotate(-2.5deg)}60%{transform:rotate(2.5deg) translateY(-3px)}}
+.crate.show{margin-top:88px;width:164px;height:138px}
+.crate.open .loot{transform:translate(-50%,-105px) scale(1);opacity:1}
+.crate.open .lid{transform:translate(-150px,-30px) rotate(-75deg);opacity:0}
+.crate.open.win .rays{opacity:1;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Промова */
+.scene{display:flex;flex-wrap:wrap;gap:20px 100px;align-items:flex-end;justify-content:center}
+.liar svg{width:190px;height:190px;overflow:visible;animation:bob 1.6s ease-in-out infinite}
+.nose{transform-origin:60px 74px;transition:transform .3s linear}
+.bubble{position:relative;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);padding:12px 20px;border-radius:16px;font-weight:600}
+.time{font-size:62px;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 4px 0 #0008}
+.secret{background:var(--paper);color:var(--ink);border-radius:6px;padding:18px 22px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:9px;align-items:center;transform:rotate(-1deg);box-shadow:0 12px 26px #0008}
+.secret .big{font-size:27px;color:var(--red2)}
+.role{background:var(--red2);color:#fff;border-radius:8px;padding:9px 14px}
+/* Торги */
+.price{font-size:clamp(58px,10vw,94px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 5px 0 var(--gold2),0 12px 20px #0009}
+.bar{width:100%;max-width:520px;height:16px;background:var(--panel);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold))}
+.crowd{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;padding-top:34px}
+.crowd .seat{position:relative;width:88px;transition:transform .25s}
+.crowd .seat svg{width:72px;height:72px;animation:none}
+.paddle{position:absolute;white-space:nowrap;left:50%;top:-34px;translate:-50% 0;background:var(--red);color:#fff;border:2px solid #fff;font:15px var(--disp);padding:3px 9px;border-radius:9px;transform:translateY(46px) scale(.2);opacity:0;transition:.2s}
+.seat.lead{transform:translateY(-6px) scale(1.1)}
+.seat.lead .paddle{transform:none;opacity:1}
+/* Підсумки */
+.stamp{font:clamp(28px,5vw,46px)/1 var(--disp);color:#ff6a62;border:5px solid;border-radius:10px;padding:10px 20px;transform:rotate(-5deg);background:#2a0b11cc;animation:stamp .35s cubic-bezier(.2,1.6,.5,1)}
+@keyframes stamp{from{transform:rotate(14deg) scale(2.6);opacity:0}}
+table{border-collapse:separate;border-spacing:0;width:100%;max-width:480px;background:var(--panel);border:2px solid var(--line);border-radius:12px;font-size:18px}
+td{padding:7px 16px;text-align:left;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:6px;width:100%;max-width:560px}
+.podium>div{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.podium svg{width:min(100%,104px);display:block;margin:auto}
+.podium .step{background:linear-gradient(#ffc83d,#b97a10);color:var(--ink);font:34px var(--disp);padding-top:8px;border-radius:8px 8px 0 0}
+/* Чат */
+#chat{grid-row:4;position:relative;z-index:1;width:100%;max-width:620px;margin:0 auto;padding:6px calc(var(--edge) + 8px) 70px}
+#log{height:104px;overflow-y:auto;background:var(--panel);border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:9px 13px;overflow-wrap:anywhere;font-size:15px}
+#log b{color:var(--gold)}
+#chat form{display:flex}
+#chat input{flex:1;min-width:0;border-radius:0 0 0 12px}
+#chat button{border-radius:0 0 12px 0;padding:10px 16px;box-shadow:none}
+@media(min-width:1040px){
+ body:has(#chat:not([hidden])){grid-template-columns:minmax(0,1fr) calc(280px + var(--edge))}
+ body:has(#chat:not([hidden])){--cx:36%}
+ body #top,body #net{grid-column:1/-1}
+ #chat{grid-row:3;grid-column:2;align-self:end;padding:0 calc(var(--edge) + 6px) 24px 0}
+ #chat:not([hidden]) #log{height:240px}
+}
+body[data-phase=reveal] #app{gap:8px;padding-top:4px;padding-bottom:10px}
+body[data-phase=reveal] .stamp{font-size:clamp(26px,3vw,34px);padding:8px 18px}
+body[data-phase=reveal] .bubble{padding:7px 16px}
+html,#app{overflow-x:clip}
+/* Нові режими */
+.chip svg,.seat svg,.podium svg{overflow:visible}
+.chip svg{width:34px;height:41px;margin:-6px 0 -4px}
+.evc{background:#5b3a08;border-color:var(--gold)}
+.event{display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(100deg,#7a4a06,#a9690a);border:2px solid var(--gold);border-radius:14px;padding:8px 18px;max-width:520px;animation:dropin .35s ease-out}
+.event>span{font-size:36px;line-height:1}
+.event b{font:20px var(--disp)}
+.small{padding:8px 14px;font-size:15px}
+.mark{background:#1f6054;color:var(--text);box-shadow:0 5px 0 #0c332d}
+.mark[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 var(--gold2);outline:3px solid #fff}
+.mark.yes[aria-pressed=true]{background:#7fdc7c;box-shadow:0 5px 0 #2f7f35}
+.mark.no[aria-pressed=true]{background:#ff8a80;box-shadow:0 5px 0 #a3252f}
+.items{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center}
+.items .big{font-size:24px}
+.emo{font-size:50px;line-height:1.05}
+.info .emo{display:none}
+.tag{font-size:14px;font-weight:600}
+.side,.ask,.evote{display:flex;flex-direction:column;gap:9px;align-items:center;width:100%}
+.ask:empty,.side:empty,.evote:empty,.hand:empty{display:none}
+.ask{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 16px;max-width:560px;overflow-wrap:anywhere}
+.ans{color:var(--gold);font-size:20px;text-transform:uppercase}
+.thin{height:9px}
+.askform{width:100%;flex-wrap:nowrap}
+.askform input{flex:1;max-width:400px;min-width:0}
+button.res:disabled{filter:none;background:#5b3a08;color:#fff}
+body[data-phase=talk] #app{gap:10px}
+body[data-phase=talk] .scene{gap:10px 60px;align-items:center}
+body[data-phase=talk] .liar svg{width:150px;height:150px}
+body[data-phase=talk] .crate{width:158px;height:132px;margin-top:0}
+.card{width:112px;padding:7px 6px;background:var(--paper);color:var(--ink);font-size:14px;box-shadow:0 5px 0 #b99a5d,0 9px 16px #0006;transform:rotate(-3deg)}
+.card:nth-child(2){transform:rotate(3deg)}
+.card span{display:block;font-size:25px;line-height:1.15}
+.seat.ice{filter:hue-rotate(150deg) brightness(1.35) saturate(.5)}
+.seat.ice svg{animation:sh .2s infinite}
+.duo{display:flex;flex-wrap:wrap;gap:12px 44px;align-items:center;justify-content:center;width:100%}
+.info{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.crate.pair .loot{font-size:62px;white-space:nowrap}
+.verdict{display:inline-block;padding:1px 9px;border-radius:7px;color:#fff;background:#23712b}
+.verdict.l{background:#b01c2b}
+.titles{display:grid;gap:7px;flex:0 1 270px}
+.titles>div{display:flex;gap:10px;align-items:center;text-align:left;background:var(--paper);color:var(--ink);border-radius:10px;padding:5px 13px;overflow-wrap:anywhere}
+.titles span{font-size:27px;line-height:1.1}.titles small{display:block;line-height:1.2}
+body[data-phase=end] .podium{flex:1 1 300px;max-width:400px}
+body[data-phase=lobby] #app{gap:9px}
+body[data-phase=lobby] .code{font-size:clamp(34px,7vw,52px)}
+body[data-phase=lobby] h2{font-size:clamp(23px,3vw,32px)}
+.step-r{display:flex;gap:8px;align-items:center}
+.step-r button{width:44px;height:44px;padding:0;font-size:24px}
+.step-r input{width:66px;padding:9px 4px;text-align:center;font:20px var(--disp);appearance:textfield;-moz-appearance:textfield}
+.step-r input::-webkit-inner-spin-button{display:none}
+.blur{filter:blur(16px);user-select:none}
+.fanbox{display:grid;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:7px 15px;font-size:14px;max-width:440px}
+.fanbox .big{font-size:21px;letter-spacing:.08em;color:var(--gold);user-select:all}
+#react{display:flex;gap:6px;justify-content:center;padding-bottom:8px}
+#react button{flex:1;border-radius:11px;padding:4px 0;font-size:23px;background:var(--panel);border:2px solid var(--line);box-shadow:none}
+#react button:hover{background:#1f6054}
+#log{border-radius:12px 12px 0 0}
+#chat form[hidden]{display:none}
+#flings{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.fling{position:absolute;font-size:48px;line-height:1;margin:-24px}
+.splat{width:120px;margin:-60px;animation:drip 1.3s forwards}
+@keyframes drip{0%{transform:scale(.4)}12%{transform:scale(1.1)}60%{opacity:1}100%{transform:translateY(26px);opacity:0}}
+#toast{position:fixed;left:50%;top:112px;transform:translateX(-50%);z-index:9;display:grid;gap:6px;width:max-content;max-width:88vw;pointer-events:none}
+#toast div{background:var(--paper);color:var(--ink);border:3px solid var(--gold);border-radius:12px;padding:8px 18px;font-weight:800;text-align:center;overflow-wrap:anywhere;box-shadow:0 10px 24px #0009;animation:dropin .25s ease-out}
+@keyframes dropin{from{transform:translateY(-26px);opacity:0}}
+.look{border:4px solid var(--gold);border-radius:18px;background:var(--wall);color:var(--text);padding:18px;width:min(430px,92vw);text-align:center}
+.look::backdrop{background:#000a}
+.look .seat{width:auto}.look>.seat svg{width:120px;height:140px}
+.look>button{margin-top:6px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:7px 0 13px}
+.thumbs button{padding:7px;background:var(--panel);box-shadow:none;border:3px solid transparent}
+.thumbs svg{width:52px;height:62px;display:block;margin:auto;overflow:visible}
+.thumbs button[aria-pressed=true]{border-color:var(--gold);background:#1f6054}
+/* Телефон: усе під великим пальцем, чат висувається знизу */
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.info-r,.players{display:contents}
+#ct{display:none}
+@media(hover:none){.keys{display:none}}
+@media(max-width:640px),(max-height:480px) and (pointer:coarse){
+ :root{--edge:8px;--safe:env(safe-area-inset-bottom,0px);--bar:58px}
+ body{font-size:16px;min-height:100dvh;overscroll-behavior-y:contain}
+ body:has(#chat:not([hidden])){padding-bottom:calc(var(--bar) + 40px + var(--safe))}
+ .keys{display:none}
+ #val{top:-14px}
+ #net{margin-top:24px}
+ #mute{top:4px;right:4px;width:38px;height:38px}
+ #lang{width:44px;height:44px;right:8px;bottom:calc(7px + var(--safe))}
+ #langs{bottom:calc(60px + var(--safe))}
+ button{padding:12px 16px}
+ .field{width:100%}
+ #top{display:block;padding:30px 0 0}
+ #top:empty{padding-top:22px}
+ .info-r{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 46px 6px}
+ .info-r .chip{padding:2px 10px;font-size:14px}
+ .players{display:flex;gap:6px;overflow-x:auto;justify-content:flex-start;justify-content:safe center;padding:6px 10px;scrollbar-width:none}
+ .players::-webkit-scrollbar{display:none}
+ .players .chip{flex:none;display:grid;grid-template-columns:auto auto;gap:0 6px;padding:3px 9px 3px 5px;font-size:13px;line-height:1.25;text-align:left}
+ .players .chip svg{grid-row:1/3;width:30px;height:36px;margin:-3px 0 0}
+ .players .chip .nm{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .players .in{order:-2}.players .me{order:-1}
+ #app,body[data-phase] #app{padding:8px 14px 12px;gap:11px}
+ h1{font-size:35px}h2,body[data-phase=lobby] h2{font-size:23px}
+ .hero{grid-template-columns:minmax(0,1fr);gap:4px;width:100%}
+ .hero .mascot{width:132px;margin:auto}
+ .hero>div{align-items:stretch;gap:11px}
+ .hero h1{text-align:center}
+ .hero .row{flex-direction:column;align-items:stretch}
+ .rules{font-size:15px}
+ .ticket{padding:7px 40px 9px}
+ body[data-phase=lobby] .code{font-size:38px}
+ .nums{flex-wrap:nowrap;width:100%;max-width:420px;gap:6px}
+ .nums button{flex:1;min-width:0;height:44px}
+ .seats{gap:8px 6px}
+ .seat,.crowd .seat{width:76px;font-size:14px}
+ .seat svg,.crowd .seat svg{width:58px;height:66px}
+ .seat .empty{width:54px;height:54px;margin:6px auto;font-size:22px}
+ .scene,body[data-phase=talk] .scene{flex-wrap:nowrap;gap:12px;align-items:center}
+ .liar{margin-right:26px}
+ .liar svg,body[data-phase=talk] .liar svg{width:104px;height:122px}
+ .scene .crate,body[data-phase=talk] .scene .crate{width:96px;height:80px;margin:0;flex:none}
+ .time{font-size:46px}
+ .bubble{padding:9px 15px}
+ .secret{padding:12px 14px}
+ .event{padding:6px 14px}.event>span{font-size:28px}.event b{font-size:17px}
+ .side .row{width:100%}.side .mark{flex:1}.side .res,.side .det{flex:1 0 100%}
+ .side .askform button{padding:12px}
+ .price{font-size:66px}
+ .crowd{padding-top:28px;gap:6px}
+ .paddle{top:-28px;font-size:13px}
+ .hand .card{width:124px}
+ /* Головна дія екрана завжди на виду над нижньою смугою */
+ .acts,.go{position:sticky;bottom:calc(var(--bar) + 44px + var(--safe));z-index:3;width:100%;max-width:440px}
+ .acts{flex-wrap:nowrap;gap:9px}
+ .acts button{flex:1;padding:17px 6px;font-size:19px}
+ .go{padding:14px}
+ body[data-phase=lobby] .start{width:100%;max-width:440px}
+ .crate.show{width:118px;height:99px;margin-top:62px}
+ .crate.show .loot{font-size:66px;top:14px}
+ .crate.show.pair .loot{font-size:48px}
+ .crate.open .loot{transform:translate(-50%,-74px) scale(1)}
+ .crate .rays{width:300px;height:300px;margin:-150px}
+ .duo{gap:10px}.info{flex-basis:100%;gap:6px}
+ body[data-phase=reveal] #app{gap:8px}
+ body[data-phase=reveal] .stamp{font-size:23px;padding:6px 14px;border-width:4px}
+ #app .chip{font-size:14px;padding:2px 9px 2px 5px}
+ .evote .row{gap:7px}.evote .mark{padding:10px 12px;font-size:15px}
+ .titles{flex:1 1 100%;grid-template-columns:1fr 1fr}
+ .titles>div{padding:5px 9px;gap:7px;font-size:15px}
+ .titles span{font-size:23px}
+ table{font-size:16px}td{padding:5px 13px}
+ .podium svg{width:min(100%,78px)}
+ #chat{position:fixed;inset:auto 0 var(--kb,0px);z-index:5;display:flex;flex-direction:column;max-width:none;padding:0 8px var(--safe);background:var(--wall2);border-top:2px solid var(--line)}
+ #react{order:3;gap:5px;padding:6px 52px 6px 0;height:var(--bar)}
+ #react button{min-width:0;padding:0;font-size:22px}
+ #ct{display:block}
+ #react #ct{flex:1.25;background:#1f6054}
+ #chat.open #ct{background:var(--gold)}
+ #log{height:calc(var(--vh,100dvh)*.4);margin-top:8px;overscroll-behavior:contain}
+ #chat:not(.open) form{display:none}
+ #chat:not(.open) #log{height:32px;margin:0;padding:5px 4px 0;border:0;background:none;overflow:hidden;font-size:14px}
+ #chat:not(.open) #log:empty{display:none}
+ #chat:not(.open) #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #chat:not(.open) #log div:not(:last-child){display:none}
+ /* Коли друкуєш підказку чи запитання, смуга не займає місце над клавіатурою */
+ body:has(#app input:focus) :is(#chat,#lang){display:none}
+ body:has(#app input:focus) :is(.acts,.go){bottom:8px}
+ #toast{top:96px;width:92vw;max-width:none}
+ #toast div{padding:6px 12px;font-size:15px}
+ .info-r{flex-wrap:nowrap;gap:4px;padding:0 46px 4px 8px}
+ .info-r .chip{font-size:13px;padding:2px 8px;overflow-wrap:normal}
+ .hero .mascot{width:108px}
+ body[data-phase=lobby] .row:not(.fans){flex-wrap:nowrap;gap:8px}
+ body[data-phase=lobby] .row:has(.step-r){flex-wrap:wrap}
+ body[data-phase=lobby] .ticket+.row button{padding:10px 11px;font-size:14px}
+ .seat,.crowd .seat{width:84px;font-size:13px}
+ body[data-phase=peek] #app,body[data-phase=talk] #app,body[data-phase=bid] #app{gap:8px;padding-top:4px}
+ body[data-phase=peek] .go,body[data-phase=talk] .go{position:static}
+ .insh{display:none}
+ body[data-phase=talk] .liar svg{width:88px;height:102px}
+ body[data-phase=bid] .bubble{font-size:15px;padding:7px 12px}
+ .price{font-size:56px}
+ .crowd{padding-top:26px;gap:4px}
+ .crowd .seat svg{width:48px;height:56px;margin-bottom:0}
+ .hand{order:1;gap:8px;flex-wrap:nowrap}.acts{order:2}
+ .hand:has(.small){flex-wrap:wrap}
+ .hand .card{width:auto;padding:7px 14px;transform:none;display:flex;gap:6px;align-items:center}
+ .hand .card span{font-size:19px}
+ .crate.show{width:92px;height:77px;margin-top:54px}
+ .crate.show .loot{font-size:54px}.crate.show.pair .loot{font-size:44px}
+ .crate.open .loot{transform:translate(-50%,-66px) scale(1)}
+ .items .big{font-size:19px}
+ .hero .row:last-of-type{padding-right:50px}
+ .crowd:has(.seat:nth-child(5)){flex-wrap:nowrap;width:100%}
+ .crowd:has(.seat:nth-child(5)) .seat{flex:1;min-width:0;width:auto;font-size:0}
+ .crowd:has(.seat:nth-child(5)) .seat svg{width:100%;max-width:46px}
+ .look{padding:12px;max-height:94dvh;overflow-y:auto}
+ .look>.seat svg{width:78px;height:92px}
+ .thumbs{gap:6px;margin:5px 0 9px}.thumbs button{padding:4px}.thumbs svg{width:42px;height:50px}
+}
+.quake{animation:quake .5s}
+@keyframes quake{20%{transform:translate(-12px,5px)}40%{transform:translate(11px,-6px)}60%{transform:translate(-7px,4px)}80%{transform:translate(5px,-2px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div><div class="cur" id="cl"></div><div class="cur" id="cr"></div><div id="val"></div>
+<div id="net" hidden></div>
+<div id="top"></div>
+<main id="app"></main>
+<section id="chat" hidden>
+  <div id="react"></div>
+  <div id="log" aria-live="polite"></div>
+  <form><input class="field" maxlength="160" placeholder="Бреши тут" aria-label="Повідомлення в чат"><button aria-label="Надіслати">➤</button></form>
+</section>
+<div id="langs" hidden></div>
+<button id="lang" type="button" aria-expanded="false" aria-controls="langs"><svg viewBox="0 0 60 60" aria-hidden="true"><defs><clipPath id="gc"><circle cx="30" cy="30" r="26"/></clipPath><radialGradient id="gs" cx=".35" cy=".3" r=".8"><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#04122e" stop-opacity=".6"/></radialGradient><g id="gl"><path d="M4 13q8-6 17-3l4 5-6 4-2 6-5 1-3-4-5-2ZM16 29q8-1 11 5-1 7-6 10l-3 9-4-8-2-9Z"/><path d="M39 12q6-5 14-3l14 1 6 6-6 5-3 7-5-4-5 1-3-4-6 1-6-3ZM40 25q8-2 12 3l3 4-5 5-3 9-5-2-1-8-4-6ZM68 38q6-3 9 1l-1 6-7 1Z"/></g></defs><circle cx="30" cy="30" r="26" fill="#2f8fe0"/><g clip-path="url(#gc)"><g class="land" fill="#4fbf5b"><use href="#gl"/><use href="#gl" x="84"/></g><path d="M6 4h48v5q-24 5-48 0Z" fill="#fff"/><path d="M12 56q18-6 36 0Z" fill="#fff"/></g><circle cx="30" cy="30" r="26" fill="url(#gs)" stroke="#231512" stroke-width="3"/></svg></button>
+<button id="mute" class="alt" type="button" aria-label="Вимкнути звук">🔊</button>
+<canvas id="fx"></canvas>
+<div id="flings"></div>
+<div id="toast" role="status"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, FREEZE=3000;
+const PREFIX="liars-auction-ua6-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣"}, REACT=["🍅","🌹","🤡","👏","😱"];
+// v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
+const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
+["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
+const $=id=>document.getElementById(id), app=$("app"), topBar=$("top");
+let muted=false, peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const keep={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>ABC[x%ABC.length]).join("");
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Токен повертає гравця на його місце після обриву зв'язку
+const token=store.get("la-token")||rand(20); store.set("la-token",token);
+let look=(keep.get("la-look")||"").split(",").map(Number); if(!okLook(look[0],look[1])) look=[Math.floor(Math.random()*8),0];
+function okLook(a,h){return Number.isInteger(a)&&a>=0&&a<8&&Number.isInteger(h)&&h>=0&&h<8}
+
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){ if(k==="class") n.className=v; else n[k]=v; }
+  n.append(...kids); return n;
+}
+const btn=(t,f,c)=>el("button",{type:"button",onclick:f,class:c||""},t);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sign=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
+const itemText=(it,m=1)=>it.fx?L(it.fx)+(m>1?" ×"+m:""):L("value",sign(it.v*m));
+function beep(f,d=.1,type="square"){
+  if(muted) return;
+  try{
+    audio=audio||new AudioContext(); const o=audio.createOscillator(),g=audio.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.05,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
+    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+let netKey="";
+function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
+
+/* ===== Хост: єдине місце, де живе стан гри ===== */
+function hostRoom(){
+  net("creating"); room=rand(5);
+  const p=peer=new Peer(PREFIX+room);
+  p.on("open",()=>{
+    net(""); if(H) return;
+    H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
+    setInterval(hostTick,100); setInterval(hostPing,3000); sync();
+  });
+  p.on("connection",c=>wire(c)); revive(p);
+  p.on("error",e=>{
+    if(H) return; p.destroy();
+    if(e.type==="unavailable-id") return hostRoom();
+    net(""); home("eCreate");
+  });
+}
+function revive(p){p.on("disconnected",()=>setTimeout(()=>{if(p.disconnected&&!p.destroyed)p.reconnect()},2000))}
+function wire(c){
+  c.on("data",m=>{try{hostMsg(c,m)}catch(e){console.error(e)}});
+  c.on("close",()=>drop(c)); c.on("error",()=>drop(c));
+}
+/* Глядачі не з'єднуються з хостом напряму, інакше побачили б його IP. Хост публікує стан у публічний
+   MQTT-сервер, а глядачі читають. Перша літера коду глядача каже, який це сервер. */
+const BROKERS={E:"wss://broker.emqx.io:8084/mqtt",M:"wss://broker.hivemq.com:8884/mqtt"};
+let mqttLib=null;
+function loadMqtt(){
+  return mqttLib=mqttLib||new Promise((ok,no)=>document.head.append(el("script",{src:"https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",onload:ok,onerror:()=>{mqttLib=null;no()}})));
+}
+async function dial(b,sub,onMsg){
+  await loadMqtt();
+  const c=mqtt.connect(BROKERS[b],{clean:true,reconnectPeriod:3000,connectTimeout:7000,clientId:"la"+rand(14)});
+  c.on("message",(t,d)=>{try{onMsg(JSON.parse(d.toString()))}catch(e){console.error(e)}});
+  await new Promise((ok,no)=>{
+    const t=setTimeout(()=>{c.end(true);no()},8000);
+    c.once("connect",()=>c.subscribe(sub,e=>{clearTimeout(t);e?(c.end(true),no()):ok()}));
+    c.on("error",()=>{});
+  });
+  return c;
+}
+let opening=false, airAt=0, crowdAt=0, crowdN=0;
+async function openWatch(){
+  if(air||opening) return; opening=true;
+  for(const b of Object.keys(BROKERS)){
+    const code=b+rand(5);
+    try{air=await dial(b,PREFIX+code+"/in",fanMsg);H.watch=code;break}catch(e){}
+  }
+  opening=false; if(!air) toast(L("watchFail")); sync();
+}
+function onAir(m){if(air&&air.connected){airAt=Date.now();air.publish(PREFIX+H.watch+"/out",JSON.stringify(m))}}
+// Глядач може лише заявити про себе, кинути реакцію та проголосувати за подію
+function fanMsg(m){
+  if(!m||typeof m.id!=="string"||m.id.length>24) return;
+  const now=Date.now(); let w=H.w.find(x=>x.id===m.id);
+  if(!w){if(H.w.length>=MAXW)return; w={id:m.id,ov:""};H.w.push(w);H.fresh=true}
+  w.seen=now;
+  if(m.a==="hi"&&m.first) H.fresh=true;
+  else if(m.a==="react"){if(now-crowdAt>1000){crowdAt=now;crowdN=0} if(++crowdN<=8) react(w,m)}
+  else if(m.a==="ov"&&H.phase==="reveal"&&H.opts&&H.opts.includes(m.k)&&w.ov!==m.k){w.ov=m.k;H.fresh=true}
+}
+function hostMsg(c,m){
+  if(!m||typeof m!=="object"||!H) return;
+  const p=H.p.find(x=>x.conn===c);
+  if(p) p.seen=Date.now();
+  if(m.t==="join"){
+    if(p||typeof m.token!=="string"||m.token.length<10) return;
+    const old=H.p.find((x,i)=>i>0&&x.token===m.token);
+    if(old){const prev=old.conn;old.conn=c;old.on=true;old.seen=Date.now();if(prev)prev.close()}
+    else{
+      const no=H.phase!=="lobby"?"eBusy":H.p.length>=H.size?"eFull":"";
+      if(no) return c.send({t:"no",text:no});
+      const ok=okLook(m.av,m.hat);
+      H.p.push({name:String(m.name||"").trim().slice(0,14)||`Player ${H.p.length+1}`,token:m.token,money:START,conn:c,on:true,seen:Date.now(),av:ok?m.av:H.p.length%8,hat:ok?m.hat:0});
+    }
+    return sync();
+  }
+  if(p&&m.t==="act"&&act(H.p.indexOf(p),m)) sync();
+}
+function drop(c){
+  if(!H) return;
+  const i=H.p.findIndex(x=>x.conn===c); if(i<0) return;
+  if(H.phase==="lobby") H.p.splice(i,1); else{H.p[i].on=false;H.p[i].conn=null}
+  sync();
+}
+function hostPing(){
+  const n=H.w.length; H.w=H.w.filter(w=>Date.now()-w.seen<16000); if(H.w.length!==n) H.fresh=true;
+  if(Date.now()-airAt>2500) onAir({t:"ping"});
+  for(const p of [...H.p]) if(p.conn){
+    if(Date.now()-p.seen>15000){const c=p.conn;drop(c);c.close()} else if(p.conn.open) p.conn.send({t:"ping"});
+  }
+}
+function all(msg){for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send(msg); onAir(msg); incoming(msg)}
+function react(p,m){
+  const now=Date.now(); if(!Number.isInteger(m.e)||!REACT[m.e]||now-(p.reactAt||0)<250) return;
+  p.reactAt=now; all({t:"react",e:m.e});
+}
+// Повертає true, якщо стан змінився і його треба розіслати
+function act(i,m){
+  const host=i===0, ins=i===H.insider, p=H.p[i], ph=H.phase, now=Date.now();
+  switch(m.a){
+  case "chat":{
+    const text=String(m.text||"").trim().slice(0,160);
+    if(text&&now-(p.chatAt||0)>=400){p.chatAt=now;all({t:"chat",name:p.name,text})} return false}
+  case "react": react(p,m); return false;
+  case "look": if(ph!=="lobby"||!okLook(m.av,m.hat)) return false; p.av=m.av;p.hat=m.hat; return true;
+  case "size": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<Math.max(2,H.p.length)||m.n>MAX) return false; if(H.rounds===H.size*2) H.rounds=m.n*2; H.size=m.n; return true;
+  case "rounds": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<1||m.n>MAXR) return false; H.rounds=m.n; return true;
+  case "watch": if(host&&ph==="lobby") openWatch(); return false;
+  case "start":
+    if(!host||ph!=="lobby"||H.p.length!==H.size) return false;
+    H.round=-1;H.insider=-1;H.deck=[];H.opts=null;H.total=H.rounds;
+    // Удвох торгуватися ні з ким, тож додаємо бота. Інсайдером він не буває
+    if(H.size===2) H.p.push({name:"Bot",bot:true,conn:null,on:true,av:8,hat:0});
+    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,cards:[0,1].map(()=>pick(Object.keys(CARDS))),st:{fooled:0,right:0,wrong:0,best:0,worst:0}}));
+    nextRound(); return true;
+  case "hint": case "ready":
+    if(!ins||ph!=="peek") return false;
+    // Чернетка зберігається одразу, щоб не зникла, коли вийде час; інші її ще не бачать
+    H.hint=String(m.text||"").trim().slice(0,80); H.truth=H.ev!=="fog"&&typeof m.truth==="boolean"?m.truth:null;
+    if(m.a==="hint") return false; openTalk(); return true;
+  case "vote": if(ph!=="talk"||ins||H.truth===null||typeof m.yes!=="boolean") return false; H.votes[i]=m.yes; return true;
+  case "detect":
+    if(ph!=="talk"||ins||H.truth===null||!p.det) return false;
+    p.det=false; H.det[i]=Math.random()<.25?!H.truth:H.truth; all({t:"det",i}); return true;
+  case "ask":{
+    const text=String(m.text||"").trim().slice(0,80);
+    if(ph!=="talk"||ins||!text||H.qs.some(q=>q.i===i)) return false;
+    H.qs.push({i,text,ans:"",end:0}); nextQuestion(); return true}
+  case "ans":{
+    const q=H.qs.find(q=>!q.ans); if(ph!=="talk"||!ins||!q||q.i!==m.q||!["yes","no"].includes(m.k)) return false; answer(q,m.k); return true}
+  case "auction": if(ph!=="talk"||!(ins||host)) return false; openBids(); return true;
+  case "bid":
+    // Клієнт називає повну суму: якщо його випередили, застаріла ставка не пройде
+    if(ph!=="bid"||H.ev==="blind"||ins||now<p.frozen||!Number.isInteger(m.to)||m.to%50||m.to<=H.price||m.to>H.price+200||m.to>p.money||i===H.lead) return false;
+    place(i,m.to); return true;
+  case "seal": if(ph!=="bid"||H.ev!=="blind"||ins||!Number.isInteger(m.to)||m.to%50||m.to<0||m.to>p.money) return false; H.sealed[i]={to:m.to,at:now}; return true;
+  case "card": return playCard(i,m.k,m.to);
+  case "next": if(!host||ph!=="reveal") return false; nextRound(); return true;
+  case "lobby": if(!host||ph!=="end") return false; H.p=H.p.filter(p=>p.on&&!p.bot);H.insider=-1;H.ev="";phase("lobby",0); return true;
+  }
+  return false;
+}
+function phase(name,sec){H.phase=name;H.span=sec;H.end=sec?Date.now()+sec*1000:0}
+function openTalk(){phase("talk",TALK)}
+function nextQuestion(){
+  const q=H.qs.find(q=>!q.ans); if(!q||q.end) return;
+  q.end=Date.now()+QTIME*1000; H.end=Math.max(H.end,q.end+300);
+}
+function answer(q,k){q.ans=k;all({t:"qa",i:q.i,text:q.text,k});nextQuestion()}
+function openBids(){
+  H.qs.filter(q=>!q.ans).forEach(q=>q.ans="hush");
+  H.price=0;H.lead=-1;H.botMax=Math.floor(Math.random()*13)*50;botWait();phase("bid",FIRST);
+  const b=H.p.findIndex(p=>p.bot); if(b>=0&&H.ev==="blind") H.sealed[b]={to:Math.min(H.botMax,Math.floor(H.p[b].money/50)*50),at:Date.now()};
+}
+function place(i,to){H.price=to;H.lead=i;H.end=Date.now()+AFTER*1000;H.span=AFTER;botWait()}
+function botWait(){H.botAt=Date.now()+1500+Math.random()*3000}
+// Бот не знає, що в ящику: торгується до випадкової межі
+function botTick(){
+  const i=H.p.findIndex(p=>p.bot), now=Date.now();
+  if(i<0||H.phase!=="bid"||H.ev==="blind"||H.lead===i||now<H.botAt||now<H.p[i].frozen||now>=H.end||H.price+50>Math.min(H.botMax,H.p[i].money)) return;
+  place(i,H.price+50); sync();
+}
+function playCard(i,k,to){
+  const p=H.p[i], q=Number.isInteger(to)?H.p[to]:null;
+  if(H.phase!=="bid"||H.ev==="blind"||!q||i===H.insider||to===H.insider||to===i||H.used[i]||!p.cards.includes(k)) return false;
+  if(k==="freeze") q.frozen=Date.now()+FREEZE;
+  else if(k==="steal"){
+    // Лідер торгів не може втратити монети, якими вже поставив
+    const x=Math.min(100,q.money-(H.lead===to?H.price:0)); if(x<=0) return false; q.money-=x;p.money+=x;
+  }else{if(H.lead===to||H.price+50>q.money) return false; place(to,H.price+50)}
+  H.used[i]=true; p.cards.splice(p.cards.indexOf(k),1); all({t:"card",k,i,to}); return true;
+}
+function hostTick(){
+  botTick(); const now=Date.now();
+  // Прихід глядачів і їхні голоси розсилаються пачкою, а не на кожне повідомлення
+  if(H.fresh&&now-(H.freshAt||0)>400){H.fresh=false;H.freshAt=now;sync()}
+  if(H.phase==="talk"){const q=H.qs.find(q=>!q.ans); if(q&&now>=q.end){answer(q,"hush");return sync()}}
+  if(!H.end||now<H.end) return;
+  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else return;
+  sync();
+}
+function pickEvent(){
+  const n={}; H.w.forEach(w=>{if(w.ov)n[w.ov]=(n[w.ov]||0)+1;w.ov=""});
+  const top=Math.max(0,...Object.values(n)); H.opts=null;
+  if(top) return pick(Object.keys(n).filter(k=>n[k]===top));
+  return H.round>0&&Math.random()<.5?pick(Object.keys(EV)):"";
+}
+function draw(){if(!H.deck.length)H.deck=shuffle([...ITEMS]);return H.deck.pop()}
+function nextRound(){
+  if(H.round+1>=H.total){H.insider=-1;H.ev="";H.titles=titles();return phase("end",0)}
+  H.round++; if(H.round>0) H.p.forEach(p=>p.money+=PAY);
+  do H.insider=(H.insider+1)%H.p.length; while(!H.p[H.insider].on||H.p[H.insider].bot);
+  H.ev=pickEvent(); H.items=H.ev==="two"?[draw(),draw()]:[draw()];
+  Object.assign(H,{seller:Math.random()<.5,hint:"",truth:null,votes:{},det:{},qs:[],used:{},sealed:{},price:0,lead:-1});
+  phase("peek",PEEK);
+}
+function useItem(it,b,price,m){
+  if(it.fx==="tax") b.money-=Math.round(b.money/4*m);
+  else if(it.fx==="boom") b.money+=price*2*m;
+  else if(it.fx==="rob") H.p.forEach(p=>{if(p!==b){const x=Math.min(150*m,p.money);p.money-=x;b.money+=x}});
+  else if(it.fx==="gift") H.p.forEach(p=>{if(p!==b){const x=Math.min(100*m,b.money);b.money-=x;p.money+=x}});
+  else b.money=Math.max(0,b.money+it.v*m);
+}
+function sold(){
+  if(H.ev==="blind"){
+    const s=Object.entries(H.sealed).map(([i,x])=>({i:+i,...x})).filter(x=>x.to>0).sort((a,b)=>b.to-a.to||a.at-b.at)[0];
+    H.price=s?s.to:0; H.lead=s?s.i:-1;
+  }
+  const {price,lead,items,truth}=H, m=H.ev==="double"?2:1, before=H.p.map(p=>p.money), ins=H.p[H.insider];
+  if(lead>=0){
+    const b=H.p[lead]; b.money-=price; items.forEach(it=>useItem(it,b,price,m));
+    const d=b.money-before[lead]; b.st.best=Math.max(b.st.best,d); b.st.worst=Math.min(b.st.worst,d);
+  }
+  const deal=lead>=0?H.p[lead].money-before[lead]:0, reward=H.seller?Math.round(price/2):Math.max(0,400-Math.round(price/2));
+  ins.money+=reward;
+  if(truth!==null) for(const [i,yes] of Object.entries(H.votes)){
+    const p=H.p[i]; if(yes===truth){p.money+=VOTE;p.st.right++}else{p.st.wrong++;ins.money+=FOOL;ins.st.fooled++}
+  }
+  H.last={hint:H.hint,truth,price,lead,items,m,seller:H.seller,reward,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
+  H.opts=H.w.length&&H.round+1<H.total?shuffle(Object.keys(EV)).slice(0,3):null;
+  phase("reveal",0);
+}
+function titles(){
+  const out=[], best=(k,f)=>{const top=Math.max(...H.p.map(f)); if(top>0) out.push({k,i:H.p.findIndex(p=>f(p)===top),n:top})};
+  best("tLiar",p=>p.st.fooled); best("tNaive",p=>p.st.wrong); best("tSleuth",p=>p.st.right); best("tShark",p=>p.st.best); best("tJunk",p=>-p.st.worst);
+  return out;
+}
+// Кожен отримує лише те, що йому можна знати. w: глядач, він бачить ящик, але не код гравців
+function viewFor(i,w){
+  const ph=H.phase, now=Date.now(), me=H.p[i], live=["peek","talk","bid"].includes(ph);
+  const v={phase:ph,me:i,room:w?H.watch:room,round:H.round,total:H.total,rounds:H.rounds,size:H.size,insider:H.insider,price:H.price,lead:H.lead,span:H.span||0,ev:H.ev,fans:H.w.length,
+    left:H.end?Math.max(0,H.end-now):0,p:H.p.map(p=>({name:p.name,money:p.money,on:p.on,av:p.av,hat:p.hat,bot:!!p.bot,fz:Math.max(0,(p.frozen||0)-now)}))};
+  if(i===0) v.watch=H.watch;
+  if(ph==="talk"||ph==="bid") v.hint=H.hint;
+  if(live&&(w||i===H.insider)) v.secret={items:H.ev==="fog"&&!w?null:H.items,m:H.ev==="double"?2:1,seller:H.seller,truth:H.truth};
+  if(ph==="talk"){
+    v.canVote=H.truth!==null; v.votes=Object.keys(H.votes).length;
+    if(!w){v.vote=H.votes[i];v.canDet=me.det;v.det=H.det[i];v.asked=H.qs.some(q=>q.i===i)}
+    const q=H.qs.find(q=>!q.ans)||H.qs[H.qs.length-1]; if(q) v.q={i:q.i,text:q.text,ans:q.ans,left:Math.max(0,q.end-now)};
+  }
+  if(ph==="bid"&&!w&&i!==H.insider){v.cards=me.cards;v.used=!!H.used[i];v.seal=H.sealed[i]?H.sealed[i].to:0}
+  if(ph==="reveal"){
+    v.last=H.last;
+    if(H.opts) v.opts=H.opts.map(k=>({k,n:H.w.filter(x=>x.ov===k).length}));
+  }
+  if(ph==="end") v.titles=H.titles;
+  return v;
+}
+function sync(){
+  H.p.forEach((p,i)=>{if(p.conn&&p.conn.open)p.conn.send({t:"view",v:viewFor(i)})});
+  if(H.w.length) onAir({t:"view",v:viewFor(-1,true)});
+  render(viewFor(0));
+}
+
+/* ===== Глядач ===== */
+async function watchRoom(code){
+  room=code; net("connecting"); const id=rand(14); let seen=Date.now(), c=null;
+  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);fan=null;V=null;key="";net("");home(k)};
+  const say=m=>{if(c&&c.connected)c.publish(PREFIX+code+"/in",JSON.stringify({...m,id}))};
+  let t=0, hi=0;
+  try{
+    c=await dial(code[0],PREFIX+code+"/out",m=>{
+      seen=Date.now(); if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
+    });
+  }catch(e){return stop("eNet")}
+  fan=say; seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
+  t=setInterval(()=>{if(Date.now()-seen>12000){if(!V)stop("eNoRoom");else net("lost")}},1000);
+}
+let fan=null;
+
+/* ===== Гість ===== */
+function joinRoom(code){
+  if(code.length===6) return watchRoom(code);
+  room=code; net("connecting"); let stopped=false, lastSeen=0, retry=null;
+  const fail=t=>{stopped=true;clearInterval(watch);link=null;V=null;key="";peer.destroy();net("");home(t)};
+  const again=()=>{if(stopped||retry)return;net("lost");retry=setTimeout(()=>{retry=null;connect()},2500)};
+  function connect(){
+    if(stopped) return;
+    if(peer.disconnected){try{peer.reconnect()}catch(e){} return again()}
+    const old=link, c=link=peer.connect(PREFIX+room,{reliable:true}); lastSeen=Date.now();
+    if(old) old.close();
+    c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
+    c.on("data",m=>{
+      if(c!==link||!m) return; lastSeen=Date.now();
+      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else incoming(m);
+    });
+    c.on("close",()=>{if(c===link)again()});
+  }
+  peer=new Peer(); let first=true;
+  peer.on("open",()=>{if(first){first=false;connect()}});
+  peer.on("error",e=>{if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
+  const watch=setInterval(()=>{
+    if(!link||Date.now()-lastSeen<15000) return;
+    if(!V) fail("eHost"); else{lastSeen=Date.now();again()}
+  },1000);
+}
+function send(m){
+  if(fan) return fan(m);
+  m.t="act"; if(H){if(act(0,m))sync()} else if(link&&link.open) link.send(m)}
+/* ===== Мови ===== */
+const LANGS={uk:"Українська",en:"English",de:"Deutsch",fr:"Français",pl:"Polski",zh:"中文"};
+const I18N={
+uk:{title:"Аукціон брехунів",r1:"Інсайдер бачить, що в ящику, і пише іншим підказку. Можна брехати.",r2:"Йому таємно вигідна або висока ціна, або низька.",r3:"Решта торгується наосліп. Найбагатший перемагає.",
+name:"Твоє ім'я",code:"Код кімнати",create:"Створити кімнату",join:"Увійти за кодом",eName:"Спочатку впиши ім'я.",eCode:"Код має 5 символів.",eLib:"Не завантажився модуль зв'язку. Перевір інтернет і онови сторінку.",
+eCreate:"Не вдалося створити кімнату. Перевір інтернет і спробуй ще раз.",eBusy:"Гра вже йде. Зачекай на наступну партію.",eFull:"Кімната повна.",eNoRoom:"Такої кімнати немає. Перевір код.",eNet:"Не вдалося підключитися. Перевір інтернет.",eHost:"Не вдалося з'єднатися з хостом. Спробуйте іншу мережу або вимкніть VPN.",
+creating:"Створюю кімнату…",connecting:"Підключаюся…",lost:"Зв'язок пропав. Перепідключаюся…",value:"Вартість: {0}",
+copy:"Скопіювати посилання",copied:"Скопійовано",copyPrompt:"Скопіюй посилання:",howMany:"Скільки гравців?",length:"Довжина гри",l1:"Коротка: 1 коло",l2:"Звичайна: 2 кола",l3:"Довга: 3 кола",start:"Почати гру",host:"(хост)",you:"(ти)",free:"вільно",
+waiting:"Чекаємо ще гравців: {0}.",readyHost:"Усі на місці. Починай!",readyGuest:"Усі на місці. Хост зараз почне.",botNote:"На торгах вам заважатиме бот Барига.",bot:"Барига (бот)",round:"Раунд {0}/{1}",
+secret:"Цілком таємно",hold:"Утримуй, щоб підглянути",seller:"Ти ПРОДАВЕЦЬ: отримаєш половину ціни продажу. Набивай ціну!",sabo:"Ти САБОТАЖНИК: отримаєш 400 мінус половину ціни. Збивай ціну!",
+claim:"{0} каже: «{1}»",silent:"{0} не дає підказки. Підозріло",insider:"Ти Інсайдер",insHelp:"Подивись у ящик і напиши підказку для інших. Правду чи брехню, вирішуєш ти.",hintPh:"Наприклад: воно блищить і дорого коштує",hintLabel:"Твоя підказка для інших",goLie:"Готово, починаю брехати",
+peeks:"{0} зазирає в ящик",yourTurn:"Твій вихід: переконай їх",lies:"{0} бреше. Або ні",startBids:"Почати торги зараз",first:"Хто дасть перші 50?",youLead:"Ти ведеш",leads:"Веде {0}",give:"Дати {0}",keys:"На клавіатурі: 1 додає 50, 2 додає 200.",
+sold:"Продано!",nosale:"Ніхто не купив",pays:"{0} платить {1}",was:"Інсайдер {0}: {1}, заробіток {2}",sellerN:"Продавець",saboN:"Саботажник",next:"Далі (усім +{0})",results:"Підсумки",hostNext:"Хост запускає наступний раунд.",
+tie:"Нічия!",wins:"{0} перемагає",rematch:"Реванш",hostRematch:"Реванш запускає хост.",chatPh:"Бреши тут",chatLabel:"Повідомлення в чат",send:"Надіслати",mute:"Вимкнути звук",unmute:"Увімкнути звук",lang:"Мова",
+tax:"Покупець втрачає чверть своїх монет",rob:"Покупець забирає по 150 у кожного",gift:"Покупець роздає по 100 кожному",boom:"Покупцю повертається подвійна ціна",
+items:["Золотий годинник","Бомба","Будильник сусіда","Діамант","Просто камінь","Чийсь зуб","Елітний сир","Шкарпетка після спортзалу","Рідкісний трюфель","Кіт. Він тепер головний","Рій бджіл","Робот-пилосос","Топовий ігровий ПК","Цегла з підписом «відеокарта»","Гантеля, якою ніхто не користувався","Чек на велику суму","Повітря. Преміальне","Податкова","Робін Гуд","Щедрий гном","Клоун","Бумеранг","Старовинний чайник","Дірява кулька"]},
+en:{title:"Liars' Auction",r1:"The Insider sees what's in the crate and writes a hint for everyone. Lying is allowed.",r2:"They secretly want the price to go either high or low.",r3:"Everyone else bids blind. The richest player wins.",
+name:"Your name",code:"Room code",create:"Create a room",join:"Join with code",eName:"Enter your name first.",eCode:"The code has 5 characters.",eLib:"The connection module didn't load. Check your internet and refresh the page.",
+eCreate:"Couldn't create the room. Check your internet and try again.",eBusy:"A game is already running. Wait for the next one.",eFull:"The room is full.",eNoRoom:"There's no such room. Check the code.",eNet:"Couldn't connect. Check your internet.",eHost:"Couldn't reach the host. Try another network or turn off your VPN.",
+creating:"Creating the room…",connecting:"Connecting…",lost:"Connection lost. Reconnecting…",value:"Value: {0}",
+copy:"Copy link",copied:"Copied",copyPrompt:"Copy this link:",howMany:"How many players?",length:"Game length",l1:"Short: 1 lap",l2:"Normal: 2 laps",l3:"Long: 3 laps",start:"Start game",host:"(host)",you:"(you)",free:"open",
+waiting:"Players still needed: {0}.",readyHost:"Everyone's here. Start the show!",readyGuest:"Everyone's here. The host is about to start.",botNote:"Hustler the bot will bid against you.",bot:"Hustler (bot)",round:"Round {0}/{1}",
+secret:"Top secret",hold:"Hold to peek",seller:"You're the SELLER: you get half the sale price. Drive it up!",sabo:"You're the SABOTEUR: you get 400 minus half the price. Drive it down!",
+claim:"{0} says: “{1}”",silent:"{0} gives no hint. Suspicious",insider:"You're the Insider",insHelp:"Look in the crate and write a hint for the others. Truth or lie, it's your call.",hintPh:"For example: it's shiny and worth a lot",hintLabel:"Your hint for the others",goLie:"Done, time to lie",
+peeks:"{0} is peeking into the crate",yourTurn:"You're on: convince them",lies:"{0} is lying. Or not",startBids:"Start bidding now",first:"Who'll give the first 50?",youLead:"You're in the lead",leads:"{0} is in the lead",give:"Bid {0}",keys:"Keyboard: 1 adds 50, 2 adds 200.",
+sold:"Sold!",nosale:"Nobody bought it",pays:"{0} pays {1}",was:"Insider {0}: {1}, earned {2}",sellerN:"Seller",saboN:"Saboteur",next:"Next (+{0} for everyone)",results:"Final results",hostNext:"The host starts the next round.",
+tie:"It's a tie!",wins:"{0} wins",rematch:"Rematch",hostRematch:"The host starts the rematch.",chatPh:"Lie here",chatLabel:"Chat message",send:"Send",mute:"Mute sound",unmute:"Unmute sound",lang:"Language",
+tax:"The buyer loses a quarter of their coins",rob:"The buyer takes 150 from everyone",gift:"The buyer gives 100 to everyone",boom:"The buyer gets double the price back",
+items:["Gold watch","Bomb","The neighbour's alarm clock","Diamond","Just a rock","Somebody's tooth","Fancy cheese","Post-gym sock","Rare truffle","A cat. He's in charge now","Swarm of bees","Robot vacuum","Top-end gaming PC","Brick labelled “graphics card”","Dumbbell nobody ever used","Cheque for a large sum","Air. Premium","The taxman","Robin Hood","Generous gnome","Clown","Boomerang","Antique teapot","Leaky balloon"]},
+de:{title:"Auktion der Lügner",r1:"Der Insider sieht, was in der Kiste ist, und schreibt allen einen Hinweis. Lügen ist erlaubt.",r2:"Insgeheim will er entweder einen hohen oder einen niedrigen Preis.",r3:"Alle anderen bieten blind. Wer am reichsten ist, gewinnt.",
+name:"Dein Name",code:"Raumcode",create:"Raum erstellen",join:"Mit Code beitreten",eName:"Gib zuerst deinen Namen ein.",eCode:"Der Code hat 5 Zeichen.",eLib:"Das Verbindungsmodul wurde nicht geladen. Prüfe dein Internet und lade die Seite neu.",
+eCreate:"Der Raum konnte nicht erstellt werden. Prüfe dein Internet und versuche es noch einmal.",eBusy:"Das Spiel läuft schon. Warte auf die nächste Partie.",eFull:"Der Raum ist voll.",eNoRoom:"Diesen Raum gibt es nicht. Prüfe den Code.",eNet:"Verbindung fehlgeschlagen. Prüfe dein Internet.",eHost:"Der Host ist nicht erreichbar. Versuche ein anderes Netzwerk oder schalte das VPN aus.",
+creating:"Raum wird erstellt…",connecting:"Verbinde…",lost:"Verbindung verloren. Verbinde neu…",value:"Wert: {0}",
+copy:"Link kopieren",copied:"Kopiert",copyPrompt:"Kopiere diesen Link:",howMany:"Wie viele Spieler?",length:"Spiellänge",l1:"Kurz: 1 Durchgang",l2:"Normal: 2 Durchgänge",l3:"Lang: 3 Durchgänge",start:"Spiel starten",host:"(Host)",you:"(du)",free:"frei",
+waiting:"Es fehlen noch Spieler: {0}.",readyHost:"Alle sind da. Leg los!",readyGuest:"Alle sind da. Der Host startet gleich.",botNote:"Der Bot Schacherer bietet gegen euch.",bot:"Schacherer (Bot)",round:"Runde {0}/{1}",
+secret:"Streng geheim",hold:"Gedrückt halten zum Spicken",seller:"Du bist VERKÄUFER: Du bekommst die Hälfte des Preises. Treib ihn hoch!",sabo:"Du bist SABOTEUR: Du bekommst 400 minus den halben Preis. Drück ihn runter!",
+claim:"{0} sagt: „{1}“",silent:"{0} gibt keinen Hinweis. Verdächtig",insider:"Du bist der Insider",insHelp:"Schau in die Kiste und schreib den anderen einen Hinweis. Wahrheit oder Lüge, du entscheidest.",hintPh:"Zum Beispiel: Es glänzt und ist teuer",hintLabel:"Dein Hinweis für die anderen",goLie:"Fertig, jetzt wird gelogen",
+peeks:"{0} schaut in die Kiste",yourTurn:"Dein Auftritt: Überzeug sie",lies:"{0} lügt. Oder nicht",startBids:"Jetzt bieten lassen",first:"Wer gibt die ersten 50?",youLead:"Du führst",leads:"{0} führt",give:"{0} bieten",keys:"Tastatur: 1 erhöht um 50, 2 erhöht um 200.",
+sold:"Verkauft!",nosale:"Keiner hat gekauft",pays:"{0} zahlt {1}",was:"Insider {0}: {1}, Verdienst {2}",sellerN:"Verkäufer",saboN:"Saboteur",next:"Weiter (+{0} für alle)",results:"Endstand",hostNext:"Der Host startet die nächste Runde.",
+tie:"Unentschieden!",wins:"{0} gewinnt",rematch:"Revanche",hostRematch:"Der Host startet die Revanche.",chatPh:"Hier lügen",chatLabel:"Chatnachricht",send:"Senden",mute:"Ton ausschalten",unmute:"Ton einschalten",lang:"Sprache",
+tax:"Der Käufer verliert ein Viertel seiner Münzen",rob:"Der Käufer nimmt jedem 150 ab",gift:"Der Käufer schenkt jedem 100",boom:"Der Käufer bekommt den doppelten Preis zurück",
+items:["Goldene Uhr","Bombe","Der Wecker des Nachbarn","Diamant","Nur ein Stein","Irgendjemandes Zahn","Edler Käse","Socke nach dem Training","Seltener Trüffel","Eine Katze. Sie ist jetzt der Chef","Bienenschwarm","Saugroboter","High-End-Gaming-PC","Ziegel mit Aufschrift „Grafikkarte“","Hantel, die nie benutzt wurde","Scheck über eine große Summe","Luft. Premium","Das Finanzamt","Robin Hood","Großzügiger Zwerg","Clown","Bumerang","Antike Teekanne","Undichter Ballon"]},
+fr:{title:"La vente des menteurs",r1:"L'Initié voit ce qu'il y a dans la caisse et écrit un indice pour les autres. Mentir est permis.",r2:"En secret, il veut un prix très haut ou très bas.",r3:"Les autres enchérissent à l'aveugle. Le plus riche gagne.",
+name:"Ton nom",code:"Code du salon",create:"Créer un salon",join:"Entrer avec le code",eName:"Écris d'abord ton nom.",eCode:"Le code compte 5 caractères.",eLib:"Le module de connexion ne s'est pas chargé. Vérifie ta connexion et recharge la page.",
+eCreate:"Impossible de créer le salon. Vérifie ta connexion et réessaie.",eBusy:"Une partie est déjà en cours. Attends la prochaine.",eFull:"Le salon est complet.",eNoRoom:"Ce salon n'existe pas. Vérifie le code.",eNet:"Connexion impossible. Vérifie ton accès à Internet.",eHost:"Impossible de joindre l'hôte. Essaie un autre réseau ou coupe ton VPN.",
+creating:"Création du salon…",connecting:"Connexion…",lost:"Connexion perdue. Reconnexion…",value:"Valeur : {0}",
+copy:"Copier le lien",copied:"Copié",copyPrompt:"Copie ce lien :",howMany:"Combien de joueurs ?",length:"Durée de la partie",l1:"Courte : 1 tour",l2:"Normale : 2 tours",l3:"Longue : 3 tours",start:"Lancer la partie",host:"(hôte)",you:"(toi)",free:"libre",
+waiting:"Joueurs manquants : {0}.",readyHost:"Tout le monde est là. À toi de lancer !",readyGuest:"Tout le monde est là. L'hôte va lancer la partie.",botNote:"Le bot Magouilleur enchérira contre vous.",bot:"Magouilleur (bot)",round:"Manche {0}/{1}",
+secret:"Top secret",hold:"Maintiens pour regarder",seller:"Tu es VENDEUR : tu touches la moitié du prix. Fais-le grimper !",sabo:"Tu es SABOTEUR : tu touches 400 moins la moitié du prix. Fais-le baisser !",
+claim:"{0} dit : « {1} »",silent:"{0} ne donne aucun indice. Suspect",insider:"Tu es l'Initié",insHelp:"Regarde dans la caisse et écris un indice pour les autres. Vérité ou mensonge, à toi de choisir.",hintPh:"Par exemple : ça brille et ça vaut cher",hintLabel:"Ton indice pour les autres",goLie:"C'est prêt, je vais mentir",
+peeks:"{0} regarde dans la caisse",yourTurn:"À toi : convaincs-les",lies:"{0} ment. Ou pas",startBids:"Lancer les enchères",first:"Qui donne les 50 premiers ?",youLead:"Tu mènes",leads:"{0} mène",give:"Offrir {0}",keys:"Au clavier : 1 ajoute 50, 2 ajoute 200.",
+sold:"Vendu !",nosale:"Personne n'a acheté",pays:"{0} paie {1}",was:"Initié {0} : {1}, gain {2}",sellerN:"Vendeur",saboN:"Saboteur",next:"Suite (+{0} pour tous)",results:"Résultats",hostNext:"L'hôte lance la manche suivante.",
+tie:"Égalité !",wins:"{0} gagne",rematch:"Revanche",hostRematch:"L'hôte lance la revanche.",chatPh:"Mens ici",chatLabel:"Message du chat",send:"Envoyer",mute:"Couper le son",unmute:"Activer le son",lang:"Langue",
+tax:"L'acheteur perd un quart de ses pièces",rob:"L'acheteur prend 150 à chacun",gift:"L'acheteur donne 100 à chacun",boom:"L'acheteur récupère le double du prix",
+items:["Montre en or","Bombe","Le réveil du voisin","Diamant","Un simple caillou","La dent de quelqu'un","Fromage de luxe","Chaussette d'après sport","Truffe rare","Un chat. C'est lui le chef","Essaim d'abeilles","Aspirateur robot","PC gamer haut de gamme","Brique marquée « carte graphique »","Haltère jamais utilisé","Chèque d'une grosse somme","De l'air. Premium","Le fisc","Robin des Bois","Gnome généreux","Clown","Boomerang","Théière ancienne","Ballon percé"]},
+pl:{title:"Aukcja kłamców",r1:"Wtajemniczony widzi, co jest w skrzyni, i pisze innym podpowiedź. Można kłamać.",r2:"Po cichu zależy mu na wysokiej albo na niskiej cenie.",r3:"Reszta licytuje w ciemno. Wygrywa najbogatszy.",
+name:"Twoje imię",code:"Kod pokoju",create:"Utwórz pokój",join:"Dołącz z kodem",eName:"Najpierw wpisz imię.",eCode:"Kod ma 5 znaków.",eLib:"Moduł połączenia się nie wczytał. Sprawdź internet i odśwież stronę.",
+eCreate:"Nie udało się utworzyć pokoju. Sprawdź internet i spróbuj ponownie.",eBusy:"Gra już trwa. Poczekaj na następną.",eFull:"Pokój jest pełny.",eNoRoom:"Nie ma takiego pokoju. Sprawdź kod.",eNet:"Nie udało się połączyć. Sprawdź internet.",eHost:"Nie udało się połączyć z hostem. Spróbuj innej sieci albo wyłącz VPN.",
+creating:"Tworzę pokój…",connecting:"Łączę…",lost:"Utracono połączenie. Łączę ponownie…",value:"Wartość: {0}",
+copy:"Kopiuj link",copied:"Skopiowano",copyPrompt:"Skopiuj ten link:",howMany:"Ilu graczy?",length:"Długość gry",l1:"Krótka: 1 kolejka",l2:"Zwykła: 2 kolejki",l3:"Długa: 3 kolejki",start:"Zacznij grę",host:"(host)",you:"(ty)",free:"wolne",
+waiting:"Brakuje graczy: {0}.",readyHost:"Wszyscy są. Zaczynaj!",readyGuest:"Wszyscy są. Host zaraz zacznie.",botNote:"Bot Cwaniak będzie licytować przeciwko wam.",bot:"Cwaniak (bot)",round:"Runda {0}/{1}",
+secret:"Ściśle tajne",hold:"Przytrzymaj, żeby podejrzeć",seller:"Grasz jako SPRZEDAWCA: dostajesz połowę ceny. Podbijaj ją!",sabo:"Grasz jako SABOTAŻYSTA: dostajesz 400 minus połowę ceny. Zbijaj ją!",
+claim:"{0} mówi: „{1}”",silent:"{0} nie daje podpowiedzi. Podejrzane",insider:"Znasz sekret skrzyni",insHelp:"Zajrzyj do skrzyni i napisz innym podpowiedź. Prawda czy kłamstwo, decyzja należy do ciebie.",hintPh:"Na przykład: błyszczy i jest sporo warte",hintLabel:"Twoja podpowiedź dla innych",goLie:"Gotowe, zaczynam kłamać",
+peeks:"{0} zagląda do skrzyni",yourTurn:"Twoja kolej: przekonaj ich",lies:"{0} kłamie. Albo nie",startBids:"Zacznij licytację",first:"Kto da pierwsze 50?",youLead:"Prowadzisz",leads:"Prowadzi {0}",give:"Daj {0}",keys:"Na klawiaturze: 1 dodaje 50, 2 dodaje 200.",
+sold:"Sprzedane!",nosale:"Nikt nie kupił",pays:"{0} płaci {1}",was:"Skrzynię widział gracz {0}: {1}, zarobek {2}",sellerN:"Sprzedawca",saboN:"Sabotażysta",next:"Dalej (+{0} dla każdego)",results:"Wyniki",hostNext:"Następną rundę uruchamia host.",
+tie:"Remis!",wins:"{0} wygrywa",rematch:"Rewanż",hostRematch:"Rewanż uruchamia host.",chatPh:"Kłam tutaj",chatLabel:"Wiadomość na czacie",send:"Wyślij",mute:"Wycisz dźwięk",unmute:"Włącz dźwięk",lang:"Język",
+tax:"Kupujący traci jedną czwartą monet",rob:"Kupujący zabiera każdemu 150",gift:"Kupujący rozdaje każdemu 100",boom:"Kupujący odzyskuje podwójną cenę",
+items:["Złoty zegarek","Bomba","Budzik sąsiada","Diament","Zwykły kamień","Czyjś ząb","Wykwintny ser","Skarpeta po siłowni","Rzadka trufla","Kot. Teraz on tu rządzi","Rój pszczół","Robot sprzątający","Topowy komputer do gier","Cegła z napisem „karta graficzna”","Hantel, którego nikt nie używał","Czek na dużą sumę","Powietrze. Premium","Urząd skarbowy","Robin Hood","Hojny krasnal","Klaun","Bumerang","Zabytkowy czajniczek","Dziurawy balon"]},
+zh:{title:"骗子拍卖会",r1:"知情人能看到箱子里的东西，并给大家写一条提示。可以撒谎。",r2:"他暗地里希望价格很高，或者很低。",r3:"其他人盲目竞价。最有钱的人获胜。",
+name:"你的名字",code:"房间代码",create:"创建房间",join:"用代码加入",eName:"请先输入名字。",eCode:"代码是 5 个字符。",eLib:"连接模块没有加载。请检查网络并刷新页面。",
+eCreate:"无法创建房间。请检查网络后重试。",eBusy:"游戏已经开始，请等下一局。",eFull:"房间已满。",eNoRoom:"没有这个房间，请检查代码。",eNet:"连接失败，请检查网络。",eHost:"无法连接到房主。请换个网络或关闭 VPN。",
+creating:"正在创建房间…",connecting:"正在连接…",lost:"连接中断，正在重连…",value:"价值：{0}",
+copy:"复制链接",copied:"已复制",copyPrompt:"复制这个链接：",howMany:"几个人玩？",length:"游戏长度",l1:"短局：1 圈",l2:"普通：2 圈",l3:"长局：3 圈",start:"开始游戏",host:"（房主）",you:"（你）",free:"空位",
+waiting:"还差 {0} 名玩家。",readyHost:"人到齐了，开始吧！",readyGuest:"人到齐了，房主马上开始。",botNote:"机器人“奸商”会和你们抢拍。",bot:"奸商（机器人）",round:"第 {0}/{1} 轮",
+secret:"绝密",hold:"按住偷看",seller:"你是卖家：你能拿到成交价的一半。把价格抬上去！",sabo:"你是破坏者：你能拿到 400 减去成交价的一半。把价格压下来！",
+claim:"{0}说：“{1}”",silent:"{0}没有给提示。很可疑",insider:"你是知情人",insHelp:"看看箱子里有什么，再给其他人写一条提示。说真话还是撒谎，由你决定。",hintPh:"例如：它闪闪发光，很值钱",hintLabel:"你给其他人的提示",goLie:"写好了，开始忽悠",
+peeks:"{0}正在偷看箱子",yourTurn:"轮到你了：说服他们",lies:"{0}在撒谎。也可能没有",startBids:"马上开始竞拍",first:"谁先出 50？",youLead:"你领先",leads:"{0}领先",give:"出价 {0}",keys:"键盘：按 1 加 50，按 2 加 200。",
+sold:"成交！",nosale:"没有人买",pays:"{0}支付 {1}",was:"知情人{0}：{1}，赚了 {2}",sellerN:"卖家",saboN:"破坏者",next:"下一轮（每人 +{0}）",results:"最终结果",hostNext:"由房主开始下一轮。",
+tie:"平局！",wins:"{0}获胜",rematch:"再来一局",hostRematch:"由房主发起下一局。",chatPh:"在这里撒谎",chatLabel:"聊天消息",send:"发送",mute:"关闭声音",unmute:"打开声音",lang:"语言",
+tax:"买家失去四分之一的金币",rob:"买家从每个人那里拿走 150",gift:"买家送给每个人 100",boom:"买家拿回双倍价钱",
+items:["金表","炸弹","邻居的闹钟","钻石","普通石头","不知谁的牙","高级奶酪","健身后的袜子","稀有松露","一只猫。现在它说了算","一群蜜蜂","扫地机器人","顶配游戏电脑","写着“显卡”的砖头","从没人用过的哑铃","大额支票","空气。尊享版","税务局","罗宾汉","慷慨的小矮人","小丑","回旋镖","古董茶壶","漏气的气球"]}
+};
+let LANG=(()=>{
+  let s=null; try{s=localStorage.getItem("la-lang")}catch(e){}
+  const own=(navigator.languages||[]).map(x=>x.slice(0,2).toLowerCase());
+  return [s,own.includes("uk")?"uk":null,...own].find(x=>Object.hasOwn(I18N,x))||"en";
+})();
+function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i])}
+const itemName=it=>I18N[LANG].items[it.i];
+// Порядок: uk, en, de, fr, pl, zh
+const MORE={
+rounds:["Раундів:","Rounds:","Runden:","Manches :","Rundy:","轮数："],
+fewer:["Менше раундів","Fewer rounds","Weniger Runden","Moins de manches","Mniej rund","减少轮数"],
+moreR:["Більше раундів","More rounds","Mehr Runden","Plus de manches","Więcej rund","增加轮数"],
+uneven:["Щоб усі були Інсайдером порівну, обери число, кратне {0}.","For equal turns as the Insider, pick a multiple of {0}.","Damit alle gleich oft Insider sind, wähle ein Vielfaches von {0}.","Pour que chacun soit Initié autant de fois, choisis un multiple de {0}.","Aby każdy tyle samo razy znał sekret skrzyni, wybierz wielokrotność {0}.","想让每人当知情人的次数相同，请选 {0} 的倍数。"],
+eCode:["Код гравця має 5 символів, код глядача 6.","A player code has 5 characters, a viewer code has 6.","Ein Spielercode hat 5 Zeichen, ein Zuschauercode 6.","Un code joueur compte 5 caractères, un code spectateur 6.","Kod gracza ma 5 znaków, a kod widza 6.","玩家代码 5 个字符，观众代码 6 个字符。"],
+believe:["Вірю","I believe it","Glaube ich","J'y crois","Wierzę","我信"],
+doubt:["Не вірю","I don't buy it","Glaube ich nicht","Je n'y crois pas","Nie wierzę","我不信"],
+voteHelp:["Правда чи брехня? Вгадаєш і отримаєш {0}.","Truth or lie? Guess right and get {0}.","Wahrheit oder Lüge? Richtig geraten bringt {0}.","Vérité ou mensonge ? Bien deviné : {0}.","Prawda czy kłamstwo? Za trafienie dostajesz {0}.","真话还是谎话？猜对得 {0}。"],
+det:["Детектор брехні","Lie detector","Lügendetektor","Détecteur de mensonges","Wykrywacz kłamstw","测谎仪"],
+detHelp:["Раз за гру. У 25% випадків помиляється","Once per game. Wrong 25% of the time","Einmal pro Spiel. Irrt sich in 25 % der Fälle","Une fois par partie. Se trompe dans 25 % des cas","Raz na grę. Myli się w 25% przypadków","每局一次，有 25% 的概率出错"],
+detT:["Детектор каже: правда","The detector says: truth","Der Detektor sagt: Wahrheit","Le détecteur dit : vérité","Wykrywacz mówi: prawda","测谎仪说：真话"],
+detL:["Детектор каже: брехня","The detector says: lie","Der Detektor sagt: Lüge","Le détecteur dit : mensonge","Wykrywacz mówi: kłamstwo","测谎仪说：谎话"],
+detUsed:["{0} вмикає детектор брехні","{0} switches on the lie detector","{0} schaltet den Lügendetektor ein","{0} lance le détecteur de mensonges","{0} włącza wykrywacz kłamstw","{0}打开了测谎仪"],
+askPh:["Запитання, щоб відповісти так або ні","A yes-or-no question","Eine Ja-oder-Nein-Frage","Une question à réponse oui ou non","Pytanie, na które odpowiada się tak lub nie","一个用“是”或“否”回答的问题"],
+ask:["Запитати","Ask","Fragen","Demander","Zapytaj","提问"],
+yes:["Так","Yes","Ja","Oui","Tak","是"],no:["Ні","No","Nein","Non","Nie","否"],hush:["мовчання","silence","Schweigen","silence","cisza","沉默"],
+qNow:["{0} питає: «{1}»","{0} asks: “{1}”","{0} fragt: „{1}“","{0} demande : « {1} »","{0} pyta: „{1}”","{0}问：“{1}”"],
+isTrue:["Це правда","It's true","Es ist wahr","C'est vrai","To prawda","这是真话"],
+isLie:["Це брехня","It's a lie","Es ist gelogen","C'est un mensonge","To kłamstwo","这是谎话"],
+markHelp:["Познач чесно: після торгів це побачать усі.","Mark it honestly: everyone sees this after the auction.","Sei hier ehrlich: Nach der Auktion sehen es alle.","Réponds honnêtement : tout le monde le verra après la vente.","Zaznacz uczciwie: po licytacji zobaczą to wszyscy.","请如实标记：拍卖后所有人都会看到。"],
+wasTrue:["ПРАВДА","TRUTH","WAHRHEIT","VÉRITÉ","PRAWDA","真话"],wasLie:["БРЕХНЯ","LIE","LÜGE","MENSONGE","KŁAMSTWO","谎话"],
+double:["Подвійні ціни","Double value","Doppelter Wert","Valeur double","Podwójna wartość","双倍价值"],
+doubleD:["Усе в ящику діє вдвічі сильніше","Everything in the crate counts double","Alles in der Kiste zählt doppelt","Tout dans la caisse compte double","Wszystko w skrzyni liczy się podwójnie","箱子里的一切效果翻倍"],
+blind:["Торги наосліп","Blind auction","Blinde Auktion","Enchères à l'aveugle","Licytacja w ciemno","盲拍"],
+blindD:["Ніхто не бачить чужих ставок. Перемагає найбільша","Nobody sees the other bids. The highest wins","Niemand sieht die Gebote der anderen. Das höchste gewinnt","Personne ne voit les autres offres. La plus haute gagne","Nikt nie widzi cudzych ofert. Wygrywa najwyższa","看不到别人的出价，最高者获胜"],
+two:["Два предмети","Two items","Zwei Gegenstände","Deux objets","Dwa przedmioty","两件物品"],
+twoD:["Покупець отримає обидва","The buyer gets both","Der Käufer bekommt beide","L'acheteur reçoit les deux","Kupujący dostaje oba","买家两件都得"],
+fog:["Туман","Fog","Nebel","Brouillard","Mgła","迷雾"],
+fogD:["Навіть Інсайдер не знає, що в ящику","Even the Insider doesn't know what's inside","Nicht einmal der Insider weiß, was drin ist","Même l'Initié ne sait pas ce qu'il y a dedans","Nikt nie wie, co jest w skrzyni","连知情人也不知道里面是什么"],
+fogYou:["Нічого не видно. Вигадуй!","You can't see a thing. Make something up!","Nichts zu sehen. Denk dir was aus!","On n'y voit rien. Invente !","Nic nie widać. Zmyślaj!","什么也看不见，编一个吧！"],
+evVote:["Глядачі обирають наступну подію","Viewers are choosing the next event","Die Zuschauer wählen das nächste Ereignis","Le public choisit le prochain événement","Widzowie wybierają następne wydarzenie","观众正在选择下一个事件"],
+evYour:["Обери, що випаде гравцям","Choose what hits the players next","Wähle, was die Spieler erwartet","Choisis ce qui attend les joueurs","Wybierz, co czeka graczy","选择玩家接下来遇到什么"],
+sealMy:["Твоя ставка: {0}","Your bid: {0}","Dein Gebot: {0}","Ton offre : {0}","Twoja oferta: {0}","你的出价：{0}"],reset:["Скинути","Reset","Zurücksetzen","Effacer","Wyzeruj","清零"],
+freeze:["Заморозка","Freeze","Einfrieren","Gel","Zamrożenie","冰冻"],freezeD:["Суперник 3 секунди не торгується","A rival can't bid for 3 seconds","Ein Gegner kann 3 Sekunden nicht bieten","Un rival ne peut pas enchérir pendant 3 secondes","Rywal nie licytuje przez 3 sekundy","对手 3 秒内不能出价"],
+steal:["Крадіжка","Steal","Diebstahl","Vol","Kradzież","偷窃"],stealD:["Забираєш у суперника 100 монет","Take 100 coins from a rival","Nimm einem Gegner 100 Münzen ab","Prends 100 pièces à un rival","Zabierasz rywalowi 100 monet","从对手那里拿走 100 金币"],
+push:["Підштовх","Push","Schubser","Coup de coude","Popchnięcie","推一把"],pushD:["Суперник мусить підняти ставку на 50","A rival is forced to raise by 50","Ein Gegner muss um 50 erhöhen","Un rival doit ajouter 50","Rywal musi podbić o 50","对手必须加价 50"],
+cancel:["Скасувати","Cancel","Abbrechen","Annuler","Anuluj","取消"],frozen:["Тебе заморожено!","You're frozen!","Du bist eingefroren!","Tu es gelé !","Zamrożenie! Czekaj","你被冰冻了！"],
+tLiar:["Найбільший брехун","Biggest liar","Größter Lügner","Plus grand menteur","Mistrz kłamstwa","头号骗子"],
+tNaive:["Найнаївніше серце","Most gullible","Am leichtgläubigsten","Le cœur le plus naïf","Najbardziej naiwne serce","最好骗的人"],
+tSleuth:["Нюх детектива","Best detective","Beste Spürnase","Meilleur flair","Nos detektywa","最佳侦探"],
+tShark:["Угода вечора","Deal of the night","Schnäppchen des Abends","Affaire de la soirée","Okazja wieczoru","今晚最划算"],
+tJunk:["Корона сміття","King of junk","Schrottkönig","Roi de la camelote","Korona złomu","垃圾之王"],
+look:["Змінити персонажа","Change character","Figur ändern","Changer de personnage","Zmień postać","更换角色"],char:["Персонаж","Character","Figur","Personnage","Postać","角色"],hat:["Капелюх","Hat","Hut","Chapeau","Kapelusz","帽子"],done:["Готово","Done","Fertig","Terminé","Gotowe","完成"],
+watchOn:["Режим глядача","Viewer mode","Zuschauermodus","Mode spectateur","Tryb widza","观众模式"],watchCode:["Код для глядачів:","Viewer code:","Code für Zuschauer:","Code spectateur :","Kod dla widzów:","观众代码："],
+watchNote:["Глядачі бачать вміст ящика. Гравцям цей код не давай.","Viewers can see inside the crate. Don't give this code to players.","Zuschauer sehen in die Kiste. Gib diesen Code nicht an Spieler.","Les spectateurs voient dans la caisse. Ne donne pas ce code aux joueurs.","Widzowie widzą, co jest w skrzyni. Nie dawaj tego kodu graczom.","观众能看到箱子里的东西。不要把这个代码给玩家。"],
+watchFail:["Не вдалося ввімкнути режим глядача. Спробуй ще раз.","Couldn't turn on viewer mode. Try again.","Der Zuschauermodus ließ sich nicht einschalten. Versuche es noch einmal.","Impossible d'activer le mode spectateur. Réessaie.","Nie udało się włączyć trybu widza. Spróbuj ponownie.","无法开启观众模式，请重试。"],
+watchCopy:["Посилання для глядачів","Viewer link","Link für Zuschauer","Lien spectateur","Link dla widzów","观众链接"],fans:["Глядачів: {0}","Viewers: {0}","Zuschauer: {0}","Spectateurs : {0}","Widzów: {0}","观众：{0}"],
+youWatch:["Ти глядач. Це бачиш ти, але не гравці","You're a viewer. You see this, the players don't","Du schaust zu. Du siehst das, die Spieler nicht","Tu es spectateur. Tu vois ceci, pas les joueurs","Oglądasz. Ty to widzisz, gracze nie","你是观众。你能看到，玩家看不到"],
+watchWait:["Ти глядач. Чекаємо, поки гра почнеться.","You're a viewer. Waiting for the game to start.","Du schaust zu. Das Spiel beginnt bald.","Tu es spectateur. La partie va bientôt commencer.","Oglądasz. Czekamy na początek gry.","你是观众，等待游戏开始。"],
+showCode:["Показати код гравців","Show player code","Spielercode zeigen","Afficher le code joueurs","Pokaż kod graczy","显示玩家代码"],reacts:["Реакції","Reactions","Reaktionen","Réactions","Reakcje","表情"]
+};
+for(const [k,a] of Object.entries(MORE)) ["uk","en","de","fr","pl","zh"].forEach((l,i)=>I18N[l][k]=a[i]);
+/* ===== Малюнки ===== */
+const calm=matchMedia("(prefers-reduced-motion:reduce)");
+// [колір, вуха, колір вух, мордочка, колір навколо очей]
+const SP=[["#9b7fe6","tri","#6d4fc2","#d9ccff"],["#b9783f","round","#7d4a20","#f0cfa2"],["#f6dbe6","long","#ef9db9","#fff"],["#ff9db4","tri","#e0708d","#ffc9d6"],
+["#74c455","frog","#74c455","#c6ee9f"],["#f7f3e8","round","#2b2730","#fff","#2b2730"],["#95a5b4","tri","#4c5a68","#e6edf2","#3a4550"],["#c2c6d0","big","#f2a3b5","#eceef3"],["#5cc6d6","bot","#ffc83d","#2b4a55"]];
+const FOX=["#f07f35","fox","#8f3a12","#ffe9cd"];
+// Малюнки складаються лише з цих сталих, імена гравців сюди не потрапляють
+function face(s,nose){
+  const [c,ear,ec,mz,ring]=s, S='stroke="#231512" stroke-width="3" stroke-linejoin="round"', two=f=>f+`<g transform="translate(120 0) scale(-1 1)">${f}</g>`;
+  const ears={tri:two(`<path d="M20 56 24 12 58 36Z" fill="${c}" ${S}/><path d="M29 42 31 24 46 35Z" fill="${ec}"/>`),
+    fox:two(`<path d="M19 56Q17 32 25 18 38 25 48 42Z" fill="${c}" ${S}/><path d="M25 46Q24 34 27 27 34 32 38 42Z" fill="${ec}"/>`),
+    round:two(`<circle cx="28" cy="34" r="15" fill="${ec}" ${S}/>`),big:two(`<circle cx="24" cy="34" r="22" fill="${c}" ${S}/><circle cx="24" cy="34" r="12" fill="${ec}"/>`),
+    long:two(`<ellipse cx="42" cy="16" rx="11" ry="30" fill="${c}" ${S}/><ellipse cx="42" cy="18" rx="5" ry="20" fill="${ec}"/>`),
+    frog:two(`<circle cx="38" cy="36" r="17" fill="${c}" ${S}/>`),bot:`<path d="M60 34V10" ${S}/><circle cx="60" cy="9" r="7" fill="${ec}" ${S}/>`}[ear];
+  const y=ear==="frog"?38:60, head=ear==="bot"?`<rect x="18" y="32" width="84" height="70" rx="14" fill="${c}" ${S}/>`:`<ellipse cx="60" cy="68" rx="43" ry="37" fill="${c}" ${S}/>`;
+  return `<path d="M60 106 38 96v22ZM60 106l22-10v22Z" fill="#d92f3c" ${S}/>${ears}${head}`+
+    (ring?two(`<ellipse cx="42" cy="61" rx="15" ry="13" fill="${ring}"/>`):"")+
+    `<ellipse cx="60" cy="83" rx="23" ry="15" fill="${mz}"/>`+
+    two(`<circle cx="43" cy="${y}" r="9" fill="#fff" stroke="#231512" stroke-width="2"/>`)+`<circle cx="45" cy="${y}" r="4.5" fill="#231512"/><circle cx="79" cy="${y}" r="4.5" fill="#231512"/>`+
+    `<path d="M49 88q11 9 23-1" fill="none" stroke="${ear==="bot"?"#ffc83d":"#231512"}" stroke-width="3" stroke-linecap="round"/>`+
+    (nose?`<g class="nose" style="transform:scaleX(.15)"><rect x="60" y="68" width="110" height="12" rx="6" fill="#f2b06b" ${S}/></g>`:`<ellipse cx="60" cy="74" rx="6" ry="4.5" fill="#231512"/>`);
+}
+function svg(box,html,cls){const d=el("div");d.innerHTML=`<svg viewBox="${box}" aria-hidden="true" class="${cls||""}">${html}</svg>`;return d.firstChild}
+
+const mascot=()=>svg("0 0 260 300",`<g stroke="#231512" stroke-width="4" stroke-linejoin="round"><path d="M30 300q4-92 62-104h66q58 12 62 104Z" fill="#6e1430"/><path d="M96 194 125 268 154 194Z" fill="#fff0cf"/><path d="M96 194 84 236 125 290 166 236 154 194 125 262Z" fill="#8b1b3e"/></g>
+<svg x="35" y="58" width="180" height="180" viewBox="0 0 120 120">${face(FOX)}</svg>
+<g stroke="#231512" stroke-width="4"><path d="M94 110 89 30q36-12 72 0l-5 80Z" fill="#2b2338"/><path d="M93 94q32 10 64 0l-1 18q-31 10-62 0Z" fill="#d92f3c"/><path d="M74 108q51 17 102 0 6 9-5 14-46 14-92 0-11-5-5-14Z" fill="#2b2338"/></g>
+<circle cx="154" cy="148" r="20" fill="#fff3" stroke="#ffc83d" stroke-width="5"/><path d="M172 158q14 34 2 62" fill="none" stroke="#ffc83d" stroke-width="3"/>
+<g class="gavel" stroke="#231512" stroke-width="4"><rect x="200" y="164" width="12" height="82" rx="5" fill="#c98544"/><rect x="172" y="146" width="68" height="34" rx="7" fill="#8a4a28"/><path d="M184 146v34M228 146v34" stroke="#ffc83d" stroke-width="6"/><circle cx="206" cy="240" r="15" fill="#f07f35"/></g>`,"mascot");
+function crate(cls,loot){
+  const S='stroke="#3a1c0e" stroke-width="4"', c=el("div",{class:"crate "+(cls||"")});
+  c.append(el("div",{class:"rays"}),el("div",{class:"loot"},loot||""),
+    svg("0 0 210 176",`<g ${S}><rect x="12" y="38" width="186" height="136" rx="4" fill="#c98544"/><path d="M12 83H198M12 128H198" /><rect x="12" y="38" width="26" height="136" fill="#a9652f"/><rect x="172" y="38" width="26" height="136" fill="#a9652f"/></g><g fill="#3a1c0e"><circle cx="25" cy="60" r="4"/><circle cx="25" cy="106" r="4"/><circle cx="25" cy="151" r="4"/><circle cx="185" cy="60" r="4"/><circle cx="185" cy="106" r="4"/><circle cx="185" cy="151" r="4"/></g><text x="105" y="132" text-anchor="middle" font-size="76" font-family="Dela Gothic One,Impact" fill="#7c1424">?</text>`),
+    svg("0 0 210 176",`<rect x="2" y="14" width="206" height="28" rx="5" fill="#dd9c58" stroke="#3a1c0e" stroke-width="4"/><path d="M60 16v24M150 16v24" stroke="#a9652f" stroke-width="4"/>`,"lid"));
+  return c;
+}
+/* ===== Ефекти ===== */
+const fx=$("fx"), cx=fx.getContext("2d"); let bits=[], raf=0, prevT=0;
+function burst(kind,n,from){
+  if(calm.matches) return;
+  fx.width=innerWidth; fx.height=innerHeight;
+  const q=from.getBoundingClientRect(), x0=q.left+q.width/2, y0=q.top+q.height/3;
+  const cols=kind==="smoke"?["#443b44","#6b5d62","#2c2529"]:["#ffc83d","#ffe28a","#e59b1c","#d92f3c"];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=(kind==="smoke"?2:5)+Math.random()*9;
+    bits.push({kind,x:x0,y:y0,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(kind==="smoke"?1:6),r:kind==="smoke"?14+Math.random()*26:6+Math.random()*7,t:0,life:60+Math.random()*50,spin:Math.random()*6,c:cols[i%cols.length]});
+  }
+  if(!raf){prevT=performance.now();raf=requestAnimationFrame(tick)}
+}
+function tick(now){
+  const k=Math.min(6,Math.max(0,(now-prevT)/16.7)); prevT=now;
+  cx.clearRect(0,0,fx.width,fx.height);
+  bits=bits.filter(b=>(b.t+=k)<b.life);
+  for(const b of bits){
+    b.x+=b.vx*k;b.y+=b.vy*k; if(b.kind==="smoke"){const f=Math.pow(.94,k);b.vx*=f;b.vy=b.vy*f-.08*k;b.r+=.4*k}else b.vy+=.32*k;
+    cx.globalAlpha=Math.min(1,(b.life-b.t)/25)*(b.kind==="smoke"?.55:1); cx.fillStyle=b.c; cx.beginPath();
+    cx.ellipse(b.x,b.y,b.kind==="smoke"?b.r:Math.abs(Math.cos(b.spin+b.t*.2))*b.r+1,b.r,0,0,7); cx.fill();
+  }
+  cx.globalAlpha=1; raf=bits.length?requestAnimationFrame(tick):0;
+}
+function curtain(){
+  if(calm.matches) return;
+  for(const id of ["cl","cr"]){
+    const c=$(id); c.getAnimations().forEach(a=>a.cancel()); clearTimeout(c.guard); c.classList.add("shut");
+    const move=c.animate([{transform:"translateX(0)"},{transform:"translateX(0)",offset:.25},{transform:getComputedStyle(c).transform}],{duration:1100,easing:"ease-in-out"});
+    const open=()=>{clearTimeout(c.guard);move.cancel();c.classList.remove("shut")};
+    move.onfinish=open; c.guard=setTimeout(open,1400);
+  }
+}
+const pop=n=>{if(!calm.matches)n.animate([{transform:"scale(1.35) rotate(-3deg)"},{transform:"none"}],{duration:260,easing:"ease-out"})};
+function knock(){beep(130,.18,"triangle");setTimeout(()=>beep(95,.25,"triangle"),140)}
+/* ===== Капелюхи та реакції ===== */
+const HS='stroke="#231512" stroke-width="3" stroke-linejoin="round"';
+const HATS=["",
+`<path d="M42 32 39-10h42l-3 42Z" fill="#2b2338" ${HS}/><path d="M41 16h38l-1 14H42Z" fill="#d92f3c"/><path d="M27 30h66v9H27Z" fill="#2b2338" ${HS}/>`,
+`<path d="M34 38 29 4 46 20 60-6 74 20 91 4 86 38Z" fill="#ffc83d" ${HS}/><circle cx="60" cy="27" r="5" fill="#d92f3c"/><circle cx="43" cy="29" r="3.5" fill="#2f8fe0"/><circle cx="77" cy="29" r="3.5" fill="#2f8fe0"/>`,
+`<path d="M30 38q0-34 30-34t30 34Z" fill="#2f8fe0" ${HS}/><path d="M54 38h56q-4-13-24-13-22 0-32 13Z" fill="#1d5fa0" ${HS}/><circle cx="60" cy="4" r="4" fill="#ffc83d"/>`,
+`<path d="M37 38 60-14 83 38Z" fill="#d92f3c" ${HS}/><path d="M50 9 72 13M43 25 78 27" stroke="#ffc83d" stroke-width="5"/><circle cx="60" cy="-14" r="7" fill="#fff0cf" ${HS}/>`,
+`<path d="M37 34q0-38 13-35 10 6 20 0 13-3 13 35Z" fill="#a9652f" ${HS}/><path d="M9 24q14 13 51 12t51-12q-3 22-51 22T9 24Z" fill="#8a4a28" ${HS}/>`,
+`<path d="M16 42Q22 0 60-6 98 0 104 42 60 22 16 42Z" fill="#231f33" ${HS}/><circle cx="60" cy="11" r="7" fill="#fff"/><path d="M47 25l26-6M47 19l26 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`,
+`<ellipse cx="60" cy="4" rx="29" ry="8" fill="none" stroke="#231512" stroke-width="11"/><ellipse cx="60" cy="4" rx="29" ry="8" fill="none" stroke="#ffd964" stroke-width="6"/>`];
+const avatar=(p,nose)=>svg("0 -26 120 146",face(SP[p.av]||SP[0],nose)+`<g transform="translate(0 ${p.av===4?-15:0})">${HATS[p.hat]||""}</g>`);
+// Реакція летить у брехуна, а помідор ще й розбивається
+function fling(e){
+  const q=(document.querySelector(".liar svg")||document.querySelector(".chip.in svg")||document.querySelector(".podium svg")||app).getBoundingClientRect();
+  const x=q.left+q.width*(.3+Math.random()*.4), y=Math.min(innerHeight-60,q.top+q.height*(.35+Math.random()*.35)), left=Math.random()<.5;
+  const n=el("div",{class:"fling"},REACT[e]); n.style.left=x+"px"; n.style.top=y+"px"; if($("flings").children.length>40) return; $("flings").append(n);
+  const land=()=>{
+    beep(e===0?110:660,.09,e===0?"sawtooth":"sine");
+    if(e===0){n.textContent="";n.classList.add("splat");n.append(svg("0 0 100 100",'<path d="M50 12Q60 26 74 14 72 32 92 32 80 44 94 60 76 60 78 82 62 74 52 94 44 76 24 86 28 66 6 62 20 48 8 32 28 34 26 14 42 26 50 12Z" fill="#d92f3c"/><path d="M40 60v34M66 62v24" stroke="#d92f3c" stroke-width="8" stroke-linecap="round"/><circle cx="42" cy="42" r="5" fill="#ffc83d"/><circle cx="60" cy="52" r="4" fill="#ffc83d"/>'))}
+    setTimeout(()=>n.remove(),1300);
+  };
+  if(calm.matches) return land();
+  n.animate([{transform:`translate(${left?-innerWidth*.5:innerWidth*.5}px,${innerHeight*.5}px) rotate(0) scale(1.6)`},{transform:`translate(${left?-120:120}px,-120px) rotate(400deg) scale(1.3)`,offset:.65},{transform:"translate(0,0) rotate(720deg) scale(1)"}],{duration:650,easing:"ease-in"});
+  setTimeout(land,650);
+}
+/* ===== Екран ===== */
+let errKey="", draft={r:-1,text:"",truth:null};
+// Мову кожен обирає собі: по мережі йдуть лише номери предметів і ключі, а не готовий текст
+const globe=$("lang"), langBox=$("langs");
+Object.entries(LANGS).forEach(([v,n])=>{const b=btn(n,()=>setLang(v));b.dataset.l=v;b.lang=v;langBox.append(b)});
+function openLangs(on){
+  langBox.hidden=!on; globe.ariaExpanded=String(on);
+  if(on) langBox.querySelector("[aria-pressed=true]").focus();
+}
+globe.onclick=()=>openLangs(langBox.hidden);
+addEventListener("pointerdown",e=>{if(!langBox.hidden&&!langBox.contains(e.target)&&!globe.contains(e.target))openLangs(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!langBox.hidden){openLangs(false);globe.focus()}});
+function labels(){
+  document.documentElement.lang=LANG==="zh"?"zh-CN":LANG; document.title=L("title");
+  if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
+  langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); $("mute").ariaLabel=L(muted?"unmute":"mute");
+  const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
+  if(netKey) net(netKey);
+}
+function setLang(v){
+  openLangs(false); globe.focus(); if(v===LANG) return;
+  LANG=v; try{localStorage.setItem("la-lang",LANG)}catch(e){}
+  labels();
+  if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
+}
+$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇":"🔊";labels()};
+function home(err){
+  errKey=err||"";
+  const name=el("input",{class:"field",maxLength:14,placeholder:L("name"),ariaLabel:L("name"),value:myName,oninput:e=>myName=e.target.value});
+  const code=el("input",{class:"field",maxLength:6,placeholder:L("code"),ariaLabel:L("code"),value:room||location.hash.slice(1,7).toUpperCase(),autocomplete:"off",oninput:e=>room=e.target.value});
+  const msg=el("p",{class:"bad",role:"alert"},err?L(err):"");
+  const say=k=>{errKey=k;msg.textContent=L(k)};
+  const go=f=>{
+    myName=name.value.trim(); if(!myName){say("eName");return name.focus()}
+    if(typeof Peer==="undefined") return say("eLib");
+    f();
+  };
+  const busy=()=>app.querySelectorAll("button").forEach(b=>b.disabled=true);
+  const join=()=>go(()=>{const c=code.value.trim().toUpperCase();if(c.length!==5&&!(c.length===6&&Object.hasOwn(BROKERS,c[0]))){say("eCode");return code.focus()}busy();joinRoom(c)});
+  code.onkeydown=e=>{if(e.key==="Enter")join()};
+  $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
+  app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),
+    el("ol",{class:"rules"},el("li",{},L("r1")),el("li",{},L("r2")),el("li",{},L("r3"))),
+    name,el("div",{class:"row"},btn(L("create"),()=>go(()=>{busy();hostRoom()}))),
+    el("div",{class:"row"},code,btn(L("join"),join,"alt")),msg)));
+}
+// Екран будується раз на фазу, далі лише оновлюється: інакше кліки губилися б посеред торгів
+let raise=null;
+function render(v){
+  V=v; deadline=performance.now()+v.left; $("chat").hidden=false; document.body.dataset.phase=v.phase;
+  $("chat").querySelector("form").hidden=v.me<0;
+  v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
+  const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
+  if(v.phase!=="lobby"&&v.phase!=="end"){
+    const info=el("div",{class:"info-r"},el("span",{class:"chip plain"},L("round",v.round+1,v.total))), list=el("div",{class:"players"});
+    if(v.ev) info.append(el("span",{class:"chip plain evc",title:L(v.ev+"D")},EV[v.ev]+" "+L(v.ev)));
+    v.p.forEach((p,i)=>list.append(el("span",{class:"chip"+(i===v.insider?" in":"")+(i===v.me?" me":"")+(p.on?"":" off")},avatar(p),el("span",{class:"nm"},p.name+(i===v.me?" "+L("you"):"")),el("b",{},String(p.money)))));
+    if(v.fans) info.append(el("span",{class:"chip plain"},"👁 "+v.fans));
+    topBar.append(info,list);
+  }
+  if(slid) topBar.querySelector(".players")?.scrollTo(slid,0);
+  const k=v.phase+":"+v.round+":"+(v.me===v.insider)+":"+(v.me===0);
+  if(k!==key){key=k;if(v.phase==="bid")openChat(false);if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
+  if(update) update(v);
+}
+// Короткі події: приходять окремо від стану гри
+function incoming(m){
+  const who=i=>V&&V.p[i]?V.p[i].name:"?";
+  if(m.t==="chat") addChat(String(m.name)+":",String(m.text));
+  else if(m.t==="qa") addChat("❓ "+who(m.i)+":",`${m.text} → ${L(m.k)}`);
+  else if(m.t==="react"&&REACT[m.e]) fling(m.e);
+  else if(m.t==="det"){toast("🔎 "+L("detUsed",who(m.i)));[600,900,600,900].forEach((f,i)=>setTimeout(()=>beep(f,.08,"sine"),i*110))}
+  else if(m.t==="card"&&CARDS[m.k]){
+    const s=`${CARDS[m.k]} ${who(m.i)} → ${who(m.to)}: ${L(m.k)}`; toast(s); addChat("🃏",s);
+    beep({freeze:1400,steal:300,push:220}[m.k],.35,"triangle");
+  }
+}
+function toast(s){
+  const d=el("div",{},s); $("toast").append(d); while($("toast").children.length>3)$("toast").firstChild.remove(); setTimeout(()=>d.remove(),2800);
+}
+function addChat(who,text){
+  const l=$("log"); l.append(el("div",{},el("b",{},who+" "),text));
+  while(l.children.length>60) l.firstChild.remove(); l.scrollTop=l.scrollHeight;
+}
+$("chat").querySelector("form").onsubmit=e=>{
+  e.preventDefault(); const i=e.target.querySelector("input"); if(i.value.trim()){send({a:"chat",text:i.value});i.value=""}
+};
+/* ===== Телефон ===== */
+const chatBox=$("chat"), chatBtn=el("button",{id:"ct",type:"button",ariaExpanded:"false",onclick:()=>openChat(!chatBox.classList.contains("open"))},"💬");
+function openChat(on){chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=String(on);$("log").scrollTop=1e6;if(!on&&chatBox.contains(document.activeElement))document.activeElement.blur()}
+$("react").append(chatBtn);
+$("log").onclick=()=>{if(!chatBox.classList.contains("open"))openChat(true)};
+addEventListener("pointerdown",e=>{if(chatBox.classList.contains("open")&&!chatBox.contains(e.target)&&!globe.contains(e.target))openChat(false)});
+const buzz=p=>{if(!muted&&navigator.vibrate)navigator.vibrate(p)};
+// iPhone не зменшує сторінку під клавіатуру, тож чат піднімаємо самі
+if(window.visualViewport){
+  const vv=visualViewport, fit=()=>{const s=document.documentElement.style;s.setProperty("--vh",vv.height+"px");s.setProperty("--kb",(vv.scale>1.05?0:Math.max(0,innerHeight-vv.height-vv.offsetTop))+"px")};
+  vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit();
+}
+// Поки триває гра, екран не гасне: інакше телефон обірве зв'язок (працює лише за https)
+let awake=null;
+async function stayAwake(){if(V&&!awake&&navigator.wakeLock&&!document.hidden){try{awake=await navigator.wakeLock.request("screen");awake.onrelease=()=>awake=null}catch(e){}}}
+addEventListener("click",stayAwake);document.addEventListener("visibilitychange",stayAwake);
+REACT.forEach((x,e)=>$("react").append(el("button",{type:"button",ariaLabel:x,onclick:()=>send({a:"react",e})},x)));
+const secs=()=>Math.max(0,Math.ceil((deadline-performance.now())/1000));
+function countdown(node,nose){
+  let last=99; const f=()=>{
+    const s=secs();node.textContent=s;if(s<last&&s<=5&&s>0)beep(440,.06);last=s;
+    if(nose) nose.style.transform=`scaleX(${.15+.85*Math.min(1,Math.max(0,1-(deadline-performance.now())/1000/V.span))})`;
+  }; f(); clock=setInterval(f,200);
+}
+const loot=a=>a.map(x=>x.e).join("");
+const itemsBlock=(s,cls)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),el("p",{},itemText(it,s.m)))));
+// Інсайдер підглядає, утримуючи кнопку; глядачеві картка відкрита завжди
+function secretCard(s,open){
+  const card=el("div",{class:"secret"}), info=el("div",{style:"display:contents"});
+  const role=()=>el("p",{class:"role"},L(s.seller?"seller":"sabo"));
+  const inside=()=>s.items?itemsBlock(s):el("p",{},"🌫️ "+L("fogYou"));
+  if(open){
+    card.append(el("p",{class:"tag"},"👁 "+L("youWatch")),inside(),el("p",{class:"role"},L(s.seller?"sellerN":"saboN")+(s.truth===null?"":" · "+L(s.truth?"wasTrue":"wasLie"))));
+    return card;
+  }
+  const hide=()=>info.replaceChildren(el("div",{class:"big"},L("secret")));
+  const peek=()=>info.replaceChildren(inside(),role());
+  const b=btn(L("hold"),null);
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);peek()};
+  b.onpointerup=b.onpointercancel=b.onblur=hide;
+  b.onkeydown=e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();peek()}}; b.onkeyup=hide;
+  b.oncontextmenu=e=>e.preventDefault(); b.style.touchAction="none"; b.style.userSelect="none";
+  hide(); card.append(info,b); return card;
+}
+const claim=(v,h)=>h?L("claim",v.p[v.insider].name,h):L("silent",v.p[v.insider].name);
+const seat=(p,extra)=>el("div",{class:"seat"},avatar(p),p.name+(extra||""));
+const evBanner=v=>v.ev?[el("div",{class:"event"},el("span",{},EV[v.ev]),el("div",{},el("b",{},L(v.ev)),el("div",{},L(v.ev+"D"))))]:[];
+async function copyLink(b,code){
+  const url=location.href.split("#")[0]+"#"+code;
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:L("title"),url});return}catch(e){if(e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);b.textContent=L("copied")}catch(e){prompt(L("copyPrompt"),url)}
+}
+function openLook(){
+  const d=el("dialog",{class:"look",ariaLabel:L("look")}), big=el("div",{class:"seat"}), draw=()=>{
+    big.replaceChildren(avatar({av:look[0],hat:look[1]}));
+    const row=(k,n)=>el("div",{class:"thumbs"},...Array.from({length:8},(_,i)=>{
+      const a=k?{av:look[0],hat:i}:{av:i,hat:0}, b=el("button",{type:"button",ariaLabel:L(n)+" "+(i+1),ariaPressed:String(look[k]===i),onclick:()=>{
+        look[k]=i;keep.set("la-look",look.join());send({a:"look",av:look[0],hat:look[1]});draw();d.querySelectorAll(".thumbs")[k].children[i].focus()}},avatar(a)); return b}));
+    d.replaceChildren(big,el("b",{},L("char")),row(0,"char"),el("b",{},L("hat")),row(1,"hat"),btn(L("done"),()=>d.close()));
+  };
+  draw(); d.onclose=()=>d.remove(); document.body.append(d); d.showModal();
+}
+const SCREENS={
+  lobby(v){
+    const http=location.protocol.startsWith("http"), fan=v.me<0, code=el("div",{class:"big code"},v.room), list=el("div",{class:"seats"}), wait=el("p"), tools=el("div",{class:"row"}), fans=el("div",{class:"row fans"});
+    let start=null, step=null, num=null, less=null, more=null, nums=[], shown=false; const even=el("p",{class:"dim"});
+    if(http){const c=btn(L("copy"),()=>copyLink(c,v.room),"alt");tools.append(c)}
+    if(!fan) tools.append(btn(L("look"),openLook,"alt"));
+    app.replaceChildren(el("div",{class:"ticket"},L(fan?"watchCode":"code"),code),tools);
+    if(v.me===0){
+      nums=[2,3,4,5,6,7,8].map(n=>btn(String(n),()=>send({a:"size",n})));
+      app.append(el("h2",{},L("howMany")),el("div",{class:"nums"},...nums));
+      const set=n=>{send({a:"rounds",n:Math.min(MAXR,Math.max(1,Math.round(n)||1))});num.value=V.rounds};
+      num=el("input",{class:"field",type:"number",min:1,max:MAXR,ariaLabel:L("rounds"),onchange:()=>set(+num.value)});
+      less=btn("−",()=>set(V.rounds-1),"alt"); less.ariaLabel=L("fewer"); more=btn("+",()=>set(V.rounds+1),"alt"); more.ariaLabel=L("moreR");
+      step=el("div",{class:"step-r"},el("b",{},L("rounds")),less,num,more);
+      start=btn(L("start"),()=>send({a:"start"}),"start");
+    }
+    app.append(list,wait); if(start) app.append(el("div",{class:"row"},step,start),even,fans);
+    let was=null;
+    return v=>{
+      const free=Math.max(0,v.size-v.p.length);
+      list.replaceChildren(...v.p.map((p,i)=>seat(p,(i===0?" "+L("host"):"")+(i===v.me?" "+L("you"):""))),...Array.from({length:free},()=>el("div",{class:"seat dim"},el("div",{class:"empty"},"?"),L("free"))));
+      wait.textContent=fan?L("watchWait"):(free?L("waiting",free):L(v.me===0?"readyHost":"readyGuest"))+(v.size===2?" "+L("botNote"):"");
+      nums.forEach((b,i)=>{b.ariaPressed=String(i+2===v.size);b.disabled=i+2<v.p.length});
+      if(!start) return;
+      start.disabled=free>0; if(document.activeElement!==num) num.value=v.rounds;
+      less.disabled=v.rounds<=1;more.disabled=v.rounds>=MAXR;
+      even.hidden=v.rounds%v.size===0;even.textContent=L("uneven",v.size);
+      if(was===v.watch+v.fans) return; was=v.watch+v.fans;
+      if(!v.watch){const b=btn("👁 "+L("watchOn"),()=>{b.disabled=true;send({a:"watch"});setTimeout(()=>b.disabled=false,6000)},"alt");return fans.replaceChildren(b)}
+      // Код гравців ховається, щоб його не засвітити на стрімі
+      const show=btn(L("showCode"),()=>{shown=!shown;code.classList.toggle("blur",!shown)},"alt small"); code.classList.toggle("blur",!shown);
+      fans.replaceChildren(el("div",{class:"fanbox"},el("span",{},L("watchCode")+" ",el("b",{class:"big"},v.watch)),el("span",{class:"dim"},L("fans",v.fans)),el("span",{class:"dim"},L("watchNote"))),show);
+      if(http){const c=btn(L("watchCopy"),()=>copyLink(c,v.watch),"alt small");fans.append(c)}
+    };
+  },
+  peek(v){
+    curtain(); const t=el("div",{class:"big time"}), mine=v.me===v.insider;
+    if(mine){
+      if(draft.r!==v.round) draft={r:v.round,text:"",truth:null};
+      const fog=v.ev==="fog", push=()=>{go.disabled=!hint.value.trim()||(!fog&&draft.truth===null);send({a:"hint",text:hint.value,truth:draft.truth})};
+      const go=btn(L("goLie"),()=>send({a:"ready",text:hint.value,truth:draft.truth}),"go");
+      const hint=el("input",{class:"field",style:"width:100%;max-width:520px",maxLength:80,placeholder:L("hintPh"),ariaLabel:L("hintLabel"),autocomplete:"off",value:draft.text,
+        oninput:()=>{draft.text=hint.value;push()},onkeydown:e=>{if(e.key==="Enter"&&!e.isComposing&&!go.disabled)go.click()}});
+      const marks=[true,false].map(x=>btn(L(x?"isTrue":"isLie"),()=>{draft.truth=x;paint();push()},"mark "+(x?"yes":"no")));
+      const paint=()=>marks.forEach((b,i)=>b.ariaPressed=String(draft.truth===(i===0))); paint();
+      go.disabled=!hint.value.trim()||(!fog&&draft.truth===null);
+      app.replaceChildren(el("div",{class:"row"},el("h2",{},L("insider")),t),...evBanner(v),el("p",{class:"insh"},L("insHelp")),secretCard(v.secret),hint,...(fog?[]:[el("div",{class:"row"},...marks),el("p",{class:"dim"},L("markHelp"))]),go);
+    }
+    else app.replaceChildren(el("h2",{},L("peeks",v.p[v.insider].name)),...evBanner(v),...(v.secret?[secretCard(v.secret,true)]:[el("div",{class:"scene"},el("div",{class:"liar"},avatar(v.p[v.insider])),crate("shake"))]),t);
+    countdown(t);
+  },
+  talk(v){
+    draft={r:-1,text:"",truth:null};
+    const t=el("div",{class:"big time"}), mine=v.me===v.insider, fan=v.me<0, who=el("div",{class:"liar"},avatar(v.p[v.insider],true)), q=el("div",{class:"ask"}), side=el("div",{class:"side"});
+    app.replaceChildren(el("h2",{},mine?L("yourTurn"):L("lies",v.p[v.insider].name)),el("div",{class:"scene"},who,t,...(v.secret?[]:[crate("shake")])),
+      ...(v.secret?[secretCard(v.secret,fan)]:[]),el("p",{class:"bubble"},claim(v,v.hint)),q,side);
+    let votes=[], det=null, form=null, qk="";
+    if(!mine&&!fan){
+      votes=[true,false].map(yes=>btn((yes?"👍 ":"👎 ")+L(yes?"believe":"doubt"),()=>send({a:"vote",yes}),"mark "+(yes?"yes":"no")));
+      det=btn("🔎 "+L("det"),()=>send({a:"detect"}),"alt det"); det.title=L("detHelp");
+      const i=el("input",{class:"field",maxLength:80,placeholder:L("askPh"),ariaLabel:L("askPh"),autocomplete:"off"});
+      form=el("form",{class:"row askform",onsubmit:e=>{e.preventDefault();if(i.value.trim())send({a:"ask",text:i.value})}},i,el("button",{class:"alt"},L("ask")));
+      side.append(...(v.canVote?[el("p",{class:"dim"},L("voteHelp",VOTE)),el("div",{class:"row"},...votes,det)]:[]),form);
+    }
+    if(mine||v.me===0) side.append(btn(L("startBids"),()=>send({a:"auction"}),mine?"go":"small"));
+    countdown(t,who.querySelector(".nose"));
+    return v=>{
+      votes.forEach((b,i)=>b.ariaPressed=String(v.vote===(i===0)));
+      if(det){det.disabled=!v.canDet;if(v.det!==undefined){det.textContent="🔎 "+L(v.det?"detT":"detL");det.classList.add("res")}else det.textContent="🔎 "+L("det")}
+      if(form) form.hidden=v.asked;
+      const k=v.q?v.q.i+v.q.ans:""; if(k===qk) return; qk=k;
+      if(!v.q) return q.replaceChildren();
+      q.replaceChildren(el("p",{},L("qNow",v.p[v.q.i].name,v.q.text)));
+      if(v.q.ans) q.firstChild.append(" ",el("b",{class:"ans"},L(v.q.ans)));
+      else{
+        const bar=el("div",{class:"bar thin"},el("i")); q.append(bar);
+        if(!calm.matches) bar.firstChild.animate([{width:v.q.left/QTIME/10+"%"},{width:"0%"}],{duration:v.q.left,fill:"forwards"});
+        if(mine){const i=v.q.i;beep(700,.12);q.append(el("div",{class:"row"},btn(L("yes"),()=>send({a:"ans",q:i,k:"yes"})),btn(L("no"),()=>send({a:"ans",q:i,k:"no"}))))}
+      }
+    };
+  },
+  bid(v){
+    knock();
+    const blind=v.ev==="blind", bidder=v.me>=0&&v.me!==v.insider, price=el("div",{class:"big price"}), who=el("p"), fill=el("i"), crowd=el("div",{class:"crowd"}), seats=[], hand=el("div",{class:"row hand"});
+    v.p.forEach((p,i)=>{if(i!==v.insider){const s=seat(p), pad=el("span",{class:"paddle"});s.append(pad);seats.push({i,s,pad});crowd.append(s)}});
+    app.replaceChildren(el("p",{class:"bubble"},claim(v,v.hint)),price,who,el("div",{class:"bar"},fill),crowd);
+    let a,b,z,prev=0,mySeal=v.seal||0,frozenTill=[],handKey="",sel="";
+    if(v.secret) app.append(secretCard(v.secret,v.me<0));
+    if(bidder){
+      raise=n=>{
+        if(!blind) return send({a:"bid",to:V.price+n});
+        const to=n?Math.min(mySeal+n,Math.floor(V.p[V.me].money/50)*50):0; mySeal=to; send({a:"seal",to}); refresh();
+      };
+      a=btn("+50",()=>raise(50)); b=btn("+200",()=>raise(200)); if(blind) z=btn(L("reset"),()=>raise(0),"alt");
+      app.append(el("div",{class:"row acts"},a,b,...(z?[z]:[])),hand,el("p",{class:"dim keys"},L("keys")));
+    }
+    // Картка грається у два кроки: спершу сама картка, потім ціль
+    const paintHand=()=>{
+      const v=V; if(!bidder||blind) return;
+      const k=v.cards.join()+v.used+sel; if(k===handKey) return; handKey=k;
+      if(v.used||!v.cards.length) return hand.replaceChildren();
+      if(!sel) return hand.replaceChildren(...v.cards.map(c=>el("button",{type:"button",class:"card",title:L(c+"D"),onclick:()=>{sel=c;paintHand()}},el("span",{},CARDS[c]),L(c))));
+      const c=sel; hand.replaceChildren(el("span",{},`${CARDS[c]} ${L(c+"D")}:`),...seats.filter(s=>s.i!==v.me).map(s=>btn(v.p[s.i].name,()=>{send({a:"card",k:c,to:s.i});sel="";paintHand()},"small")),btn(L("cancel"),()=>{sel="";paintHand()},"alt small"));
+    };
+    const refresh=()=>{
+      const v=V, now=performance.now(), ice=i=>frozenTill[i]>now;
+      seats.forEach(({i,s})=>s.classList.toggle("ice",ice(i)));
+      if(blind){price.textContent=bidder?mySeal:"?";who.textContent=L("blindD")}
+      else{price.textContent=v.price;who.textContent=ice(v.me)?L("frozen"):v.lead<0?L("first"):v.lead===v.me?L("youLead"):L("leads",v.p[v.lead].name)}
+      if(!a) return;
+      const m=v.p[v.me].money, cur=blind?mySeal:v.price, off=!blind&&(v.lead===v.me||ice(v.me));
+      if(!blind){a.textContent=L("give",cur+50);b.textContent=L("give",cur+200)}
+      a.disabled=off||cur+50>m; b.disabled=off||cur+200>m;
+    };
+    let last=99;
+    clock=setInterval(()=>{
+      const left=deadline-performance.now(), s=Math.ceil(left/1000); fill.style.width=Math.min(100,Math.max(0,left/V.span/10))+"%";
+      if(s<last&&s<=3&&s>0) beep(330,.08); last=s; refresh();
+    },50);
+    let led=false;
+    return v=>{
+      if(led&&v.lead!==v.me) buzz(120); led=!blind&&v.me>=0&&v.lead===v.me;
+      v.p.forEach((p,i)=>frozenTill[i]=performance.now()+p.fz-1);
+      seats.forEach(({i,s,pad})=>{s.classList.toggle("lead",!blind&&i===v.lead);if(i===v.lead)pad.textContent=v.price});
+      if(v.price!==prev){prev=v.price;last=99;pop(price);beep(520+Math.min(v.price,1500)/2,.09)}
+      paintHand(); refresh();
+    };
+  },
+  reveal(v){
+    const r=v.last, none=r.lead<0, good=!none&&r.deal>=0, box=crate("show"+(good?" win":"")+(r.items.length>1?" pair":""),loot(r.items)), sums=el("div",{class:"row"}), ev=el("div",{class:"evote"});
+    v.p.forEach((p,i)=>{
+      const voted=r.truth!==null&&i in r.votes, mark=voted?(r.votes[i]?"👍":"👎")+(r.votes[i]===r.truth?"✅":"❌"):"";
+      if(r.diff[i]||voted) sums.append(el("span",{class:"chip"},avatar(p),p.name,el("span",{class:r.diff[i]>=0?"good":"bad",style:"font-weight:800"},sign(r.diff[i])||"0"),mark))});
+    const info=el("div",{class:"info"},...(none?[]:[el("p",{},L("pays",v.p[r.lead].name,r.price))]),itemsBlock(r));
+    if(r.hint) info.append(el("p",{class:"bubble"},claim(v,r.hint),...(r.truth===null?[]:[" ",el("b",{class:"verdict "+(r.truth?"t":"l")},L(r.truth?"wasTrue":"wasLie"))])));
+    info.append(el("p",{},L("was",v.p[v.insider].name,L(r.seller?"sellerN":"saboN"),r.reward)));
+    app.replaceChildren(el("div",{class:"stamp"},L(none?"nosale":"sold")),el("div",{class:"duo"},box,info),sums,ev,
+      v.me===0?btn(v.round+1<v.total?L("next",PAY):L("results"),()=>send({a:"next"}),"go"):el("p",{class:"dim"},L("hostNext")));
+    knock();
+    setTimeout(()=>{
+      if(!box.isConnected) return;
+      box.classList.add("open"); if(none) return;
+      beep(good?880:140,.5,good?"triangle":"sawtooth"); burst(good?"coin":"smoke",good?90:45,box);
+      if(!good){app.classList.add("quake");setTimeout(()=>app.classList.remove("quake"),600)}
+    },650);
+    let mine="";
+    return v=>{
+      if(!v.opts) return ev.replaceChildren();
+      ev.replaceChildren(el("p",{},L(v.me<0?"evYour":"evVote")),el("div",{class:"row"},...v.opts.map(o=>v.me<0
+        ?el("button",{type:"button",class:"mark",ariaPressed:String(o.k===mine),title:L(o.k+"D"),onclick:()=>{mine=o.k;send({a:"ov",k:o.k});update(V)}},`${EV[o.k]} ${L(o.k)} · ${o.n}`)
+        :el("span",{class:"chip plain",title:L(o.k+"D")},`${EV[o.k]} ${L(o.k)} · ${o.n}`))));
+    };
+  },
+  end(v){
+    curtain();
+    const s=[...v.p].sort((a,b)=>b.money-a.money), w=s.filter(p=>p.money===s[0].money), pod=el("div",{class:"podium"}), table=el("table");
+    [1,0,2].forEach(i=>{if(s[i]){
+      const place=1+s.filter(p=>p.money>s[i].money).length;
+      pod.append(el("div",{},avatar(s[i]),s[i].name,el("div",{class:"step",style:`height:${[118,82,54][place-1]}px`},String(place))))}});
+    s.forEach(p=>table.append(el("tr",{},el("td",{},`${1+s.filter(q=>q.money>p.money).length}. ${p.name}`),el("td",{},String(p.money)))));
+    const icons={tLiar:"🤥",tNaive:"🐑",tSleuth:"🔎",tShark:"💎",tJunk:"🗑️"};
+    const tt=el("div",{class:"titles"},...v.titles.map(t=>el("div",{},el("span",{},icons[t.k]),el("div",{},el("small",{},L(t.k)),el("b",{},v.p[t.i].name)))));
+    app.replaceChildren(el("h1",{},w.length>1?L("tie"):L("wins",w[0].name)),el("div",{class:"duo"},pod,tt),table,
+      v.me===0?btn(L("rematch"),()=>send({a:"lobby"}),"go"):el("p",{class:"dim"},L("hostRematch")));
+    setTimeout(()=>{if(!pod.isConnected)return;burst("coin",160,pod);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,"triangle"),i*130))},900);
+  }
+};
+addEventListener("keydown",e=>{
+  const m=/^(?:Digit|Numpad)([12])$/.exec(e.code);
+  if(!m||e.repeat||/^(INPUT|SELECT)$/.test(e.target.tagName)||!V||V.phase!=="bid"||!raise) return;
+  raise(m[1]==="1"?50:200);
+});
+addEventListener("beforeunload",e=>{if(H&&H.p.length>1)e.preventDefault()});
+addEventListener("pagehide",()=>{if(peer)peer.destroy();if(air)air.end(true)});
+labels(); home();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Аукціон брехунів</title>
+<style>
+:root{--bg:#17352f;--panel:#20463e;--line:#3b665c;--text:#f6efdc;--dim:#a9c4b8;--box:#c8935a;--box2:#a87443;--red:#e8503a;--gold:#ffcb4d;--ink:#1d1a14}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:18px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2,.big{font-family:Impact,"Arial Narrow Bold","Arial Black",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,84px);text-transform:uppercase}
+h2{font-size:clamp(30px,5vw,52px)}
+p{margin:0;max-width:60ch}
+.dim{color:var(--dim)}
+#top{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#top:empty{display:none}
+.chip{padding:5px 12px;background:var(--panel);border-radius:6px;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.chip b{color:var(--gold);margin-left:6px}
+.chip.in{outline:2px solid var(--red)}
+#app{flex:1;width:100%;max-width:960px;margin:auto;padding:24px 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:20px}
+button,input,select{font:inherit}
+button{border:0;border-radius:8px;padding:13px 26px;background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:active:not(:disabled){transform:translateY(2px)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.alt{background:var(--panel);color:var(--text)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%;max-width:700px}
+.names input,select{width:100%;padding:11px 13px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+select{width:auto}
+.rules{text-align:left;padding-left:22px;margin:0;max-width:62ch}
+.rules li{margin:5px 0}
+.box{position:relative;width:180px;height:130px;margin-top:34px;background:var(--box);border-radius:4px;display:grid;place-items:center;font-size:66px;color:var(--ink)}
+.box:before{content:"";position:absolute;left:-8px;right:-8px;top:-28px;height:34px;background:var(--box2);border-radius:4px;transform-origin:left bottom;transition:transform .5s}
+.box.open:before{transform:rotate(-200deg)}
+.box.shake{animation:sh .45s infinite}
+@keyframes sh{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+.secret{background:var(--text);color:var(--ink);border-radius:8px;padding:22px 26px;width:100%;max-width:560px;min-height:250px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+.secret .big{font-size:36px}
+.role{background:var(--ink);color:var(--text);border-radius:6px;padding:10px 14px}
+.time{font-size:80px;font-variant-numeric:tabular-nums}
+.price{font-size:clamp(64px,12vw,110px);color:var(--gold);font-variant-numeric:tabular-nums}
+.bar{width:100%;max-width:560px;height:12px;background:var(--panel);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.bids{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%}
+.bidder{background:var(--panel);border-radius:8px;padding:12px;display:grid;gap:8px;overflow-wrap:anywhere}
+.bidder.lead{background:#7a5a14}
+.bidder .row{flex-wrap:nowrap}
+.bidder button{padding:10px;flex:1}
+kbd{background:var(--ink);border-radius:4px;padding:1px 8px;font:700 16px Consolas,monospace}
+.good{color:#8fe388}.bad{color:#ff9a86}
+table{border-collapse:collapse;width:100%;max-width:560px;font-size:21px}
+td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+td:last-child{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<main id="app"></main>
+<script>
+"use strict";
+const START=1000, PAY=100, TALK=40, FIRST=12, AFTER=6;
+// v: вартість; fx: особливий ефект замість вартості
+const ITEMS=[
+ {e:"⌚",n:"Золотий годинник",h:"Щось цокає",v:900},
+ {e:"💣",n:"Бомба",h:"Щось цокає",v:-400},
+ {e:"⏰",n:"Будильник сусіда",h:"Щось цокає",v:50},
+ {e:"💎",n:"Діамант",h:"Маленьке й твердо стукає",v:1200},
+ {e:"🪨",n:"Просто камінь",h:"Маленьке й твердо стукає",v:0},
+ {e:"🦷",n:"Чийсь зуб",h:"Маленьке й твердо стукає",v:-100},
+ {e:"🧀",n:"Елітний сир",h:"Дивно пахне",v:600},
+ {e:"🧦",n:"Шкарпетка після спортзалу",h:"Дивно пахне",v:-150},
+ {e:"🍄",n:"Рідкісний трюфель",h:"Дивно пахне",v:850},
+ {e:"🐱",n:"Кіт. Він тепер головний",h:"Воно ворушиться",v:700},
+ {e:"🐝",n:"Рій бджіл",h:"Воно ворушиться",v:-300},
+ {e:"🤖",n:"Робот-пилосос",h:"Воно ворушиться",v:450},
+ {e:"🖥️",n:"Топовий ігровий ПК",h:"Дуже важка",v:1000},
+ {e:"🧱",n:"Цегла з підписом «відеокарта»",h:"Дуже важка",v:-50},
+ {e:"🏋️",n:"Гантеля, якою ніхто не користувався",h:"Дуже важка",v:200},
+ {e:"💌",n:"Чек на велику суму",h:"Легка, ніби порожня",v:800},
+ {e:"💨",n:"Повітря. Преміальне",h:"Легка, ніби порожня",v:0},
+ {e:"🧾",n:"Податкова",h:"Легка, ніби порожня",fx:"tax",t:"Покупець втрачає чверть своїх монет"},
+ {e:"🏹",n:"Робін Гуд",h:"Усередині хтось хихоче",fx:"rob",t:"Покупець забирає по 150 у кожного"},
+ {e:"🎁",n:"Щедрий гном",h:"Усередині хтось хихоче",fx:"gift",t:"Покупець роздає по 100 кожному"},
+ {e:"🤡",n:"Клоун",h:"Усередині хтось хихоче",v:-200},
+ {e:"🪃",n:"Бумеранг",h:"Щось свистить",fx:"boom",t:"Покупцю повертається подвійна ціна"},
+ {e:"🫖",n:"Старовинний чайник",h:"Щось свистить",v:550},
+ {e:"🎈",n:"Дірява кулька",h:"Щось свистить",v:10}
+];
+const app=document.getElementById("app"), topBar=document.getElementById("top");
+let names=["","",""], laps=2, G=null, timer=null, bid=null, audio=null;
+
+// Текст завжди йде через текстові вузли, тож імена не можуть зламати сторінку
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){
+    if(k==="class") n.className=v; else n[k]=v;
+  }
+  n.append(...kids); return n;
+}
+const btn=(t,f,c)=>el("button",{onclick:f,class:c||""},t);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sign=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
+function beep(f,d=.1,type="square"){
+  try{
+    audio=audio||new AudioContext(); const o=audio.createOscillator(),g=audio.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.06,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
+    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+function show(...kids){
+  clearInterval(timer); bid=null; app.replaceChildren(...kids); drawTop();
+}
+function drawTop(){
+  topBar.replaceChildren();
+  if(!G) return;
+  topBar.append(el("span",{class:"chip"},`Раунд ${G.round+1}/${G.total}`));
+  G.p.forEach((p,i)=>topBar.append(el("span",{class:"chip"+(i===G.insider?" in":"")},p.name,el("b",{},String(p.money)))));
+}
+
+function setup(){
+  G=null;
+  const list=el("div",{class:"names"});
+  names.forEach((n,i)=>list.append(el("input",{value:n,maxLength:14,placeholder:`Гравець ${i+1}`,ariaLabel:`Ім'я гравця ${i+1}`,oninput:e=>names[i]=e.target.value})));
+  const sel=el("select",{ariaLabel:"Довжина гри",onchange:e=>laps=+e.target.value});
+  [[1,"Коротка: 1 коло"],[2,"Звичайна: 2 кола"],[3,"Довга: 3 кола"]].forEach(([v,t])=>sel.append(el("option",{value:v,selected:v===laps},t)));
+  const add=btn("+ Гравець",()=>{names.push("");setup()},"alt"); add.disabled=names.length>=8;
+  const del=btn("− Гравець",()=>{names.pop();setup()},"alt"); del.disabled=names.length<=3;
+  show(el("h1",{},"Аукціон брехунів"),
+    el("ol",{class:"rules"},
+      el("li",{},"Щораунду один гравець, Інсайдер, таємно зазирає в коробку."),
+      el("li",{},"Він розповідає, що там. Брехати можна й треба."),
+      el("li",{},"Інсайдер має таємну роль: йому вигідна або висока ціна, або низька."),
+      el("li",{},"Решта торгується. Хто купив, той отримує все, що всередині."),
+      el("li",{},"Найбагатший наприкінці перемагає.")),
+    list, el("div",{class:"row"},del,add,sel),
+    btn("Почати торги",start));
+}
+function start(){
+  G={p:names.map((n,i)=>({name:n.trim()||`Гравець ${i+1}`,money:START})),round:-1,total:names.length*laps,deck:[],insider:-1};
+  nextRound();
+}
+function nextRound(){
+  if(G.round+1>=G.total) return finish();
+  G.round++; G.insider=G.round%G.p.length;
+  if(G.round>0) G.p.forEach(p=>p.money+=PAY);
+  if(!G.deck.length) G.deck=shuffle([...ITEMS]);
+  G.item=G.deck.pop(); G.seller=Math.random()<.5;
+  const name=G.p[G.insider].name;
+  const card=el("div",{class:"secret"});
+  const go=btn("Я запам'ятав(-ла), кличте всіх",talk); go.disabled=true;
+  const hide=()=>card.replaceChildren(el("div",{class:"big"},"Цілком таємно"),el("p",{},"Утримуй кнопку, щоб побачити вміст і свою роль."));
+  const peek=()=>{
+    const it=G.item;
+    card.replaceChildren(el("div",{style:"font-size:60px;line-height:1"},it.e),el("div",{class:"big"},it.n),
+      el("p",{},it.fx?it.t:`Вартість: ${sign(it.v)}`),
+      el("p",{class:"role"},G.seller?"Ти ПРОДАВЕЦЬ: отримаєш половину ціни продажу. Набивай ціну!":"Ти САБОТАЖНИК: отримаєш 400 мінус половину ціни. Збивай ціну!"));
+    go.disabled=false;
+  };
+  const b=btn("Утримуй, щоб підглянути",null);
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);peek()};
+  b.onpointerup=b.onpointercancel=b.onblur=hide;
+  b.onkeydown=e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();peek()}};
+  b.onkeyup=hide; b.oncontextmenu=e=>e.preventDefault();
+  hide();
+  show(el("h2",{},`Інсайдер: ${name}`),el("p",{class:"dim"},"Усі інші відвертаються від екрана!"),card,b,go);
+}
+function talk(){
+  let left=TALK; const t=el("div",{class:"big time"},String(left));
+  show(el("h2",{},`${G.p[G.insider].name} бреше. Або ні`),
+    el("div",{class:"box shake"},"?"),
+    el("p",{},"Чесна підказка для всіх: ",el("b",{},G.item.h)),t,
+    el("p",{class:"dim"},"Допитуйте Інсайдера, поки є час."),
+    btn("Почати торги зараз",auction));
+  timer=setInterval(()=>{left--;t.textContent=left;if(left<=5)beep(440,.06);if(left<=0)auction()},1000);
+}
+function auction(){
+  const price=el("div",{class:"big price"},"0"), who=el("p",{},"Хто дасть перші 50?"), fill=el("i"), grid=el("div",{class:"bids"});
+  show(el("p",{},"Підказка: ",el("b",{},G.item.h)),price,who,el("div",{class:"bar"},fill),grid,
+    el("p",{class:"dim"},"Цифра на клавіатурі: +50. Shift + цифра: +200."));
+  bid={price:0,lead:-1,end:performance.now()+FIRST*1000,span:FIRST*1000};
+  const cards=[];
+  G.p.forEach((p,i)=>{
+    if(i===G.insider) return;
+    const a=btn("+50",()=>raise(i,50)), b=btn("+200",()=>raise(i,200));
+    const c=el("div",{class:"bidder"},el("div",{},el("kbd",{},String(i+1))," ",p.name),el("div",{class:"row"},a,b));
+    cards.push({i,a,b,c}); grid.append(c);
+  });
+  bid.draw=()=>{
+    price.textContent=bid.price;
+    if(bid.lead>=0) who.textContent=`Веде ${G.p[bid.lead].name}`;
+    cards.forEach(({i,a,b,c})=>{
+      const m=G.p[i].money; c.classList.toggle("lead",i===bid.lead);
+      a.disabled=i===bid.lead||bid.price+50>m; b.disabled=i===bid.lead||bid.price+200>m;
+    });
+  };
+  bid.draw(); let last=99;
+  timer=setInterval(()=>{
+    const left=bid.end-performance.now(), s=Math.ceil(left/1000);
+    fill.style.width=Math.max(0,left/bid.span*100)+"%";
+    if(s!==last&&s<=3&&s>0) beep(330,.08);
+    last=s;
+    if(left<=0) sold();
+  },50);
+}
+function raise(i,by){
+  if(!bid||i===G.insider||i>=G.p.length||i===bid.lead||bid.price+by>G.p[i].money) return;
+  bid.price+=by; bid.lead=i; bid.span=AFTER*1000; bid.end=performance.now()+bid.span;
+  beep(520+Math.min(bid.price,1500)/2,.09); bid.draw();
+}
+addEventListener("keydown",e=>{
+  const m=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);
+  if(bid&&m&&!e.repeat){e.preventDefault();raise(m[1]-1,e.shiftKey?200:50)}
+});
+function sold(){
+  const {price,lead}=bid, it=G.item, ins=G.p[G.insider], before=G.p.map(p=>p.money);
+  if(lead>=0){
+    const b=G.p[lead]; b.money-=price;
+    if(it.fx==="tax") b.money-=Math.round(b.money/4);
+    else if(it.fx==="boom") b.money+=price*2;
+    else if(it.fx==="rob") G.p.forEach(p=>{if(p!==b){const x=Math.min(150,p.money);p.money-=x;b.money+=x}});
+    else if(it.fx==="gift") G.p.forEach(p=>{if(p!==b){const x=Math.min(100,b.money);b.money-=x;p.money+=x}});
+    else b.money=Math.max(0,b.money+it.v);
+  }
+  const reward=G.seller?Math.round(price/2):Math.max(0,400-Math.round(price/2));
+  ins.money+=reward;
+  const diff=G.p.map((p,i)=>p.money-before[i]);
+  const box=el("div",{class:"box shake"},"?"), rest=el("div",{style:"display:contents"});
+  show(el("h2",{},lead>=0?`Продано! ${G.p[lead].name} платить ${price}`:"Ніхто не купив"),box,rest);
+  topBar.replaceChildren(el("span",{class:"chip"},"Відкриваємо…"));
+  timer=setTimeout(()=>{
+    box.className="box open"; box.textContent=it.e; drawTop();
+    const good=lead>=0?diff[lead]>=0:true;
+    beep(good?880:140,.5,good?"triangle":"sawtooth");
+    const table=el("table");
+    G.p.forEach((p,i)=>{if(diff[i]) table.append(el("tr",{},el("td",{},p.name),el("td",{},el("span",{class:diff[i]>0?"good":"bad"},sign(diff[i])))))});
+    rest.append(el("h2",{},it.n),el("p",{},it.fx?it.t:`Вартість: ${sign(it.v)}`),
+      el("p",{},`${ins.name} був(-ла) ${G.seller?"Продавцем":"Саботажником"} і заробляє ${reward}`),table,
+      btn(G.round+1<G.total?`Далі (усім +${PAY})`:"Підсумки",nextRound));
+  },1500);
+}
+function finish(){
+  G.insider=-1;
+  const s=[...G.p].sort((a,b)=>b.money-a.money), w=s.filter(p=>p.money===s[0].money);
+  const table=el("table"); s.forEach((p,i)=>table.append(el("tr",{},el("td",{},`${i+1}. ${p.name}`),el("td",{},String(p.money)))));
+  show(el("h1",{},w.length>1?"Нічия!":`${w[0].name} перемагає`),el("p",{class:"dim"},w.length>1?w.map(p=>p.name).join(" і ")+" ділять перше місце":"Найкраще чуття на брехню за цим столом."),
+    table,el("div",{class:"row"},btn("Реванш",start),btn("Змінити гравців",setup,"alt")));
+}
+setup();
+</script>
+</body>
+</html>

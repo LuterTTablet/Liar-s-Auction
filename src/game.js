@@ -1,0 +1,339 @@
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, FREEZE=3000;
+const PREFIX="liars-auction-ua6-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣"}, REACT=["🍅","🌹","🤡","👏","😱"];
+// v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
+const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
+["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
+const $=id=>document.getElementById(id), app=$("app"), topBar=$("top");
+let muted=false, peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const keep={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>ABC[x%ABC.length]).join("");
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Токен повертає гравця на його місце після обриву зв'язку
+const token=store.get("la-token")||rand(20); store.set("la-token",token);
+let look=(keep.get("la-look")||"").split(",").map(Number); if(!okLook(look[0],look[1])) look=[Math.floor(Math.random()*8),0];
+function okLook(a,h){return Number.isInteger(a)&&a>=0&&a<8&&Number.isInteger(h)&&h>=0&&h<8}
+
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){ if(k==="class") n.className=v; else n[k]=v; }
+  n.append(...kids); return n;
+}
+const btn=(t,f,c)=>el("button",{type:"button",onclick:f,class:c||""},t);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sign=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
+const itemText=(it,m=1)=>it.fx?L(it.fx)+(m>1?" ×"+m:""):L("value",sign(it.v*m));
+function beep(f,d=.1,type="square"){
+  if(muted) return;
+  try{
+    audio=audio||new AudioContext(); const o=audio.createOscillator(),g=audio.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.05,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
+    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+let netKey="";
+function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
+
+/* ===== Хост: єдине місце, де живе стан гри ===== */
+function hostRoom(){
+  net("creating"); room=rand(5);
+  const p=peer=new Peer(PREFIX+room);
+  p.on("open",()=>{
+    net(""); if(H) return;
+    H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
+    setInterval(hostTick,100); setInterval(hostPing,3000); sync();
+  });
+  p.on("connection",c=>wire(c)); revive(p);
+  p.on("error",e=>{
+    if(H) return; p.destroy();
+    if(e.type==="unavailable-id") return hostRoom();
+    net(""); home("eCreate");
+  });
+}
+function revive(p){p.on("disconnected",()=>setTimeout(()=>{if(p.disconnected&&!p.destroyed)p.reconnect()},2000))}
+function wire(c){
+  c.on("data",m=>{try{hostMsg(c,m)}catch(e){console.error(e)}});
+  c.on("close",()=>drop(c)); c.on("error",()=>drop(c));
+}
+/* Глядачі не з'єднуються з хостом напряму, інакше побачили б його IP. Хост публікує стан у публічний
+   MQTT-сервер, а глядачі читають. Перша літера коду глядача каже, який це сервер. */
+const BROKERS={E:"wss://broker.emqx.io:8084/mqtt",M:"wss://broker.hivemq.com:8884/mqtt"};
+let mqttLib=null;
+function loadMqtt(){
+  return mqttLib=mqttLib||new Promise((ok,no)=>document.head.append(el("script",{src:"https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",onload:ok,onerror:()=>{mqttLib=null;no()}})));
+}
+async function dial(b,sub,onMsg){
+  await loadMqtt();
+  const c=mqtt.connect(BROKERS[b],{clean:true,reconnectPeriod:3000,connectTimeout:7000,clientId:"la"+rand(14)});
+  c.on("message",(t,d)=>{try{onMsg(JSON.parse(d.toString()))}catch(e){console.error(e)}});
+  await new Promise((ok,no)=>{
+    const t=setTimeout(()=>{c.end(true);no()},8000);
+    c.once("connect",()=>c.subscribe(sub,e=>{clearTimeout(t);e?(c.end(true),no()):ok()}));
+    c.on("error",()=>{});
+  });
+  return c;
+}
+let opening=false, airAt=0, crowdAt=0, crowdN=0;
+async function openWatch(){
+  if(air||opening) return; opening=true;
+  for(const b of Object.keys(BROKERS)){
+    const code=b+rand(5);
+    try{air=await dial(b,PREFIX+code+"/in",fanMsg);H.watch=code;break}catch(e){}
+  }
+  opening=false; if(!air) toast(L("watchFail")); sync();
+}
+function onAir(m){if(air&&air.connected){airAt=Date.now();air.publish(PREFIX+H.watch+"/out",JSON.stringify(m))}}
+// Глядач може лише заявити про себе, кинути реакцію та проголосувати за подію
+function fanMsg(m){
+  if(!m||typeof m.id!=="string"||m.id.length>24) return;
+  const now=Date.now(); let w=H.w.find(x=>x.id===m.id);
+  if(!w){if(H.w.length>=MAXW)return; w={id:m.id,ov:""};H.w.push(w);H.fresh=true}
+  w.seen=now;
+  if(m.a==="hi"&&m.first) H.fresh=true;
+  else if(m.a==="react"){if(now-crowdAt>1000){crowdAt=now;crowdN=0} if(++crowdN<=8) react(w,m)}
+  else if(m.a==="ov"&&H.phase==="reveal"&&H.opts&&H.opts.includes(m.k)&&w.ov!==m.k){w.ov=m.k;H.fresh=true}
+}
+function hostMsg(c,m){
+  if(!m||typeof m!=="object"||!H) return;
+  const p=H.p.find(x=>x.conn===c);
+  if(p) p.seen=Date.now();
+  if(m.t==="join"){
+    if(p||typeof m.token!=="string"||m.token.length<10) return;
+    const old=H.p.find((x,i)=>i>0&&x.token===m.token);
+    if(old){const prev=old.conn;old.conn=c;old.on=true;old.seen=Date.now();if(prev)prev.close()}
+    else{
+      const no=H.phase!=="lobby"?"eBusy":H.p.length>=H.size?"eFull":"";
+      if(no) return c.send({t:"no",text:no});
+      const ok=okLook(m.av,m.hat);
+      H.p.push({name:String(m.name||"").trim().slice(0,14)||`Player ${H.p.length+1}`,token:m.token,money:START,conn:c,on:true,seen:Date.now(),av:ok?m.av:H.p.length%8,hat:ok?m.hat:0});
+    }
+    return sync();
+  }
+  if(p&&m.t==="act"&&act(H.p.indexOf(p),m)) sync();
+}
+function drop(c){
+  if(!H) return;
+  const i=H.p.findIndex(x=>x.conn===c); if(i<0) return;
+  if(H.phase==="lobby") H.p.splice(i,1); else{H.p[i].on=false;H.p[i].conn=null}
+  sync();
+}
+function hostPing(){
+  const n=H.w.length; H.w=H.w.filter(w=>Date.now()-w.seen<16000); if(H.w.length!==n) H.fresh=true;
+  if(Date.now()-airAt>2500) onAir({t:"ping"});
+  for(const p of [...H.p]) if(p.conn){
+    if(Date.now()-p.seen>15000){const c=p.conn;drop(c);c.close()} else if(p.conn.open) p.conn.send({t:"ping"});
+  }
+}
+function all(msg){for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send(msg); onAir(msg); incoming(msg)}
+function react(p,m){
+  const now=Date.now(); if(!Number.isInteger(m.e)||!REACT[m.e]||now-(p.reactAt||0)<250) return;
+  p.reactAt=now; all({t:"react",e:m.e});
+}
+// Повертає true, якщо стан змінився і його треба розіслати
+function act(i,m){
+  const host=i===0, ins=i===H.insider, p=H.p[i], ph=H.phase, now=Date.now();
+  switch(m.a){
+  case "chat":{
+    const text=String(m.text||"").trim().slice(0,160);
+    if(text&&now-(p.chatAt||0)>=400){p.chatAt=now;all({t:"chat",name:p.name,text})} return false}
+  case "react": react(p,m); return false;
+  case "look": if(ph!=="lobby"||!okLook(m.av,m.hat)) return false; p.av=m.av;p.hat=m.hat; return true;
+  case "size": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<Math.max(2,H.p.length)||m.n>MAX) return false; if(H.rounds===H.size*2) H.rounds=m.n*2; H.size=m.n; return true;
+  case "rounds": if(!host||ph!=="lobby"||!Number.isInteger(m.n)||m.n<1||m.n>MAXR) return false; H.rounds=m.n; return true;
+  case "watch": if(host&&ph==="lobby") openWatch(); return false;
+  case "start":
+    if(!host||ph!=="lobby"||H.p.length!==H.size) return false;
+    H.round=-1;H.insider=-1;H.deck=[];H.opts=null;H.total=H.rounds;
+    // Удвох торгуватися ні з ким, тож додаємо бота. Інсайдером він не буває
+    if(H.size===2) H.p.push({name:"Bot",bot:true,conn:null,on:true,av:8,hat:0});
+    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,cards:[0,1].map(()=>pick(Object.keys(CARDS))),st:{fooled:0,right:0,wrong:0,best:0,worst:0}}));
+    nextRound(); return true;
+  case "hint": case "ready":
+    if(!ins||ph!=="peek") return false;
+    // Чернетка зберігається одразу, щоб не зникла, коли вийде час; інші її ще не бачать
+    H.hint=String(m.text||"").trim().slice(0,80); H.truth=H.ev!=="fog"&&typeof m.truth==="boolean"?m.truth:null;
+    if(m.a==="hint") return false; openTalk(); return true;
+  case "vote": if(ph!=="talk"||ins||H.truth===null||typeof m.yes!=="boolean") return false; H.votes[i]=m.yes; return true;
+  case "detect":
+    if(ph!=="talk"||ins||H.truth===null||!p.det) return false;
+    p.det=false; H.det[i]=Math.random()<.25?!H.truth:H.truth; all({t:"det",i}); return true;
+  case "ask":{
+    const text=String(m.text||"").trim().slice(0,80);
+    if(ph!=="talk"||ins||!text||H.qs.some(q=>q.i===i)) return false;
+    H.qs.push({i,text,ans:"",end:0}); nextQuestion(); return true}
+  case "ans":{
+    const q=H.qs.find(q=>!q.ans); if(ph!=="talk"||!ins||!q||q.i!==m.q||!["yes","no"].includes(m.k)) return false; answer(q,m.k); return true}
+  case "auction": if(ph!=="talk"||!(ins||host)) return false; openBids(); return true;
+  case "bid":
+    // Клієнт називає повну суму: якщо його випередили, застаріла ставка не пройде
+    if(ph!=="bid"||H.ev==="blind"||ins||now<p.frozen||!Number.isInteger(m.to)||m.to%50||m.to<=H.price||m.to>H.price+200||m.to>p.money||i===H.lead) return false;
+    place(i,m.to); return true;
+  case "seal": if(ph!=="bid"||H.ev!=="blind"||ins||!Number.isInteger(m.to)||m.to%50||m.to<0||m.to>p.money) return false; H.sealed[i]={to:m.to,at:now}; return true;
+  case "card": return playCard(i,m.k,m.to);
+  case "next": if(!host||ph!=="reveal") return false; nextRound(); return true;
+  case "lobby": if(!host||ph!=="end") return false; H.p=H.p.filter(p=>p.on&&!p.bot);H.insider=-1;H.ev="";phase("lobby",0); return true;
+  }
+  return false;
+}
+function phase(name,sec){H.phase=name;H.span=sec;H.end=sec?Date.now()+sec*1000:0}
+function openTalk(){phase("talk",TALK)}
+function nextQuestion(){
+  const q=H.qs.find(q=>!q.ans); if(!q||q.end) return;
+  q.end=Date.now()+QTIME*1000; H.end=Math.max(H.end,q.end+300);
+}
+function answer(q,k){q.ans=k;all({t:"qa",i:q.i,text:q.text,k});nextQuestion()}
+function openBids(){
+  H.qs.filter(q=>!q.ans).forEach(q=>q.ans="hush");
+  H.price=0;H.lead=-1;H.botMax=Math.floor(Math.random()*13)*50;botWait();phase("bid",FIRST);
+  const b=H.p.findIndex(p=>p.bot); if(b>=0&&H.ev==="blind") H.sealed[b]={to:Math.min(H.botMax,Math.floor(H.p[b].money/50)*50),at:Date.now()};
+}
+function place(i,to){H.price=to;H.lead=i;H.end=Date.now()+AFTER*1000;H.span=AFTER;botWait()}
+function botWait(){H.botAt=Date.now()+1500+Math.random()*3000}
+// Бот не знає, що в ящику: торгується до випадкової межі
+function botTick(){
+  const i=H.p.findIndex(p=>p.bot), now=Date.now();
+  if(i<0||H.phase!=="bid"||H.ev==="blind"||H.lead===i||now<H.botAt||now<H.p[i].frozen||now>=H.end||H.price+50>Math.min(H.botMax,H.p[i].money)) return;
+  place(i,H.price+50); sync();
+}
+function playCard(i,k,to){
+  const p=H.p[i], q=Number.isInteger(to)?H.p[to]:null;
+  if(H.phase!=="bid"||H.ev==="blind"||!q||i===H.insider||to===H.insider||to===i||H.used[i]||!p.cards.includes(k)) return false;
+  if(k==="freeze") q.frozen=Date.now()+FREEZE;
+  else if(k==="steal"){
+    // Лідер торгів не може втратити монети, якими вже поставив
+    const x=Math.min(100,q.money-(H.lead===to?H.price:0)); if(x<=0) return false; q.money-=x;p.money+=x;
+  }else{if(H.lead===to||H.price+50>q.money) return false; place(to,H.price+50)}
+  H.used[i]=true; p.cards.splice(p.cards.indexOf(k),1); all({t:"card",k,i,to}); return true;
+}
+function hostTick(){
+  botTick(); const now=Date.now();
+  // Прихід глядачів і їхні голоси розсилаються пачкою, а не на кожне повідомлення
+  if(H.fresh&&now-(H.freshAt||0)>400){H.fresh=false;H.freshAt=now;sync()}
+  if(H.phase==="talk"){const q=H.qs.find(q=>!q.ans); if(q&&now>=q.end){answer(q,"hush");return sync()}}
+  if(!H.end||now<H.end) return;
+  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else return;
+  sync();
+}
+function pickEvent(){
+  const n={}; H.w.forEach(w=>{if(w.ov)n[w.ov]=(n[w.ov]||0)+1;w.ov=""});
+  const top=Math.max(0,...Object.values(n)); H.opts=null;
+  if(top) return pick(Object.keys(n).filter(k=>n[k]===top));
+  return H.round>0&&Math.random()<.5?pick(Object.keys(EV)):"";
+}
+function draw(){if(!H.deck.length)H.deck=shuffle([...ITEMS]);return H.deck.pop()}
+function nextRound(){
+  if(H.round+1>=H.total){H.insider=-1;H.ev="";H.titles=titles();return phase("end",0)}
+  H.round++; if(H.round>0) H.p.forEach(p=>p.money+=PAY);
+  do H.insider=(H.insider+1)%H.p.length; while(!H.p[H.insider].on||H.p[H.insider].bot);
+  H.ev=pickEvent(); H.items=H.ev==="two"?[draw(),draw()]:[draw()];
+  Object.assign(H,{seller:Math.random()<.5,hint:"",truth:null,votes:{},det:{},qs:[],used:{},sealed:{},price:0,lead:-1});
+  phase("peek",PEEK);
+}
+function useItem(it,b,price,m){
+  if(it.fx==="tax") b.money-=Math.round(b.money/4*m);
+  else if(it.fx==="boom") b.money+=price*2*m;
+  else if(it.fx==="rob") H.p.forEach(p=>{if(p!==b){const x=Math.min(150*m,p.money);p.money-=x;b.money+=x}});
+  else if(it.fx==="gift") H.p.forEach(p=>{if(p!==b){const x=Math.min(100*m,b.money);b.money-=x;p.money+=x}});
+  else b.money=Math.max(0,b.money+it.v*m);
+}
+function sold(){
+  if(H.ev==="blind"){
+    const s=Object.entries(H.sealed).map(([i,x])=>({i:+i,...x})).filter(x=>x.to>0).sort((a,b)=>b.to-a.to||a.at-b.at)[0];
+    H.price=s?s.to:0; H.lead=s?s.i:-1;
+  }
+  const {price,lead,items,truth}=H, m=H.ev==="double"?2:1, before=H.p.map(p=>p.money), ins=H.p[H.insider];
+  if(lead>=0){
+    const b=H.p[lead]; b.money-=price; items.forEach(it=>useItem(it,b,price,m));
+    const d=b.money-before[lead]; b.st.best=Math.max(b.st.best,d); b.st.worst=Math.min(b.st.worst,d);
+  }
+  const deal=lead>=0?H.p[lead].money-before[lead]:0, reward=H.seller?Math.round(price/2):Math.max(0,400-Math.round(price/2));
+  ins.money+=reward;
+  if(truth!==null) for(const [i,yes] of Object.entries(H.votes)){
+    const p=H.p[i]; if(yes===truth){p.money+=VOTE;p.st.right++}else{p.st.wrong++;ins.money+=FOOL;ins.st.fooled++}
+  }
+  H.last={hint:H.hint,truth,price,lead,items,m,seller:H.seller,reward,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
+  H.opts=H.w.length&&H.round+1<H.total?shuffle(Object.keys(EV)).slice(0,3):null;
+  phase("reveal",0);
+}
+function titles(){
+  const out=[], best=(k,f)=>{const top=Math.max(...H.p.map(f)); if(top>0) out.push({k,i:H.p.findIndex(p=>f(p)===top),n:top})};
+  best("tLiar",p=>p.st.fooled); best("tNaive",p=>p.st.wrong); best("tSleuth",p=>p.st.right); best("tShark",p=>p.st.best); best("tJunk",p=>-p.st.worst);
+  return out;
+}
+// Кожен отримує лише те, що йому можна знати. w: глядач, він бачить ящик, але не код гравців
+function viewFor(i,w){
+  const ph=H.phase, now=Date.now(), me=H.p[i], live=["peek","talk","bid"].includes(ph);
+  const v={phase:ph,me:i,room:w?H.watch:room,round:H.round,total:H.total,rounds:H.rounds,size:H.size,insider:H.insider,price:H.price,lead:H.lead,span:H.span||0,ev:H.ev,fans:H.w.length,
+    left:H.end?Math.max(0,H.end-now):0,p:H.p.map(p=>({name:p.name,money:p.money,on:p.on,av:p.av,hat:p.hat,bot:!!p.bot,fz:Math.max(0,(p.frozen||0)-now)}))};
+  if(i===0) v.watch=H.watch;
+  if(ph==="talk"||ph==="bid") v.hint=H.hint;
+  if(live&&(w||i===H.insider)) v.secret={items:H.ev==="fog"&&!w?null:H.items,m:H.ev==="double"?2:1,seller:H.seller,truth:H.truth};
+  if(ph==="talk"){
+    v.canVote=H.truth!==null; v.votes=Object.keys(H.votes).length;
+    if(!w){v.vote=H.votes[i];v.canDet=me.det;v.det=H.det[i];v.asked=H.qs.some(q=>q.i===i)}
+    const q=H.qs.find(q=>!q.ans)||H.qs[H.qs.length-1]; if(q) v.q={i:q.i,text:q.text,ans:q.ans,left:Math.max(0,q.end-now)};
+  }
+  if(ph==="bid"&&!w&&i!==H.insider){v.cards=me.cards;v.used=!!H.used[i];v.seal=H.sealed[i]?H.sealed[i].to:0}
+  if(ph==="reveal"){
+    v.last=H.last;
+    if(H.opts) v.opts=H.opts.map(k=>({k,n:H.w.filter(x=>x.ov===k).length}));
+  }
+  if(ph==="end") v.titles=H.titles;
+  return v;
+}
+function sync(){
+  H.p.forEach((p,i)=>{if(p.conn&&p.conn.open)p.conn.send({t:"view",v:viewFor(i)})});
+  if(H.w.length) onAir({t:"view",v:viewFor(-1,true)});
+  render(viewFor(0));
+}
+
+/* ===== Глядач ===== */
+async function watchRoom(code){
+  room=code; net("connecting"); const id=rand(14); let seen=Date.now(), c=null;
+  const stop=k=>{clearInterval(t);clearInterval(hi);if(c)c.end(true);fan=null;V=null;key="";net("");home(k)};
+  const say=m=>{if(c&&c.connected)c.publish(PREFIX+code+"/in",JSON.stringify({...m,id}))};
+  let t=0, hi=0;
+  try{
+    c=await dial(code[0],PREFIX+code+"/out",m=>{
+      seen=Date.now(); if(m.t==="view"){net("");render(m.v)} else if(V){if(m.t==="ping")net("");else incoming(m)}
+    });
+  }catch(e){return stop("eNet")}
+  fan=say; seen=Date.now(); say({a:"hi",first:true}); hi=setInterval(()=>say({a:"hi",first:!V}),5000);
+  t=setInterval(()=>{if(Date.now()-seen>12000){if(!V)stop("eNoRoom");else net("lost")}},1000);
+}
+let fan=null;
+
+/* ===== Гість ===== */
+function joinRoom(code){
+  if(code.length===6) return watchRoom(code);
+  room=code; net("connecting"); let stopped=false, lastSeen=0, retry=null;
+  const fail=t=>{stopped=true;clearInterval(watch);link=null;V=null;key="";peer.destroy();net("");home(t)};
+  const again=()=>{if(stopped||retry)return;net("lost");retry=setTimeout(()=>{retry=null;connect()},2500)};
+  function connect(){
+    if(stopped) return;
+    if(peer.disconnected){try{peer.reconnect()}catch(e){} return again()}
+    const old=link, c=link=peer.connect(PREFIX+room,{reliable:true}); lastSeen=Date.now();
+    if(old) old.close();
+    c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
+    c.on("data",m=>{
+      if(c!==link||!m) return; lastSeen=Date.now();
+      if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else incoming(m);
+    });
+    c.on("close",()=>{if(c===link)again()});
+  }
+  peer=new Peer(); let first=true;
+  peer.on("open",()=>{if(first){first=false;connect()}});
+  peer.on("error",e=>{if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
+  const watch=setInterval(()=>{
+    if(!link||Date.now()-lastSeen<15000) return;
+    if(!V) fail("eHost"); else{lastSeen=Date.now();again()}
+  },1000);
+}
+function send(m){
+  if(fan) return fan(m);
+  m.t="act"; if(H){if(act(0,m))sync()} else if(link&&link.open) link.send(m)}
