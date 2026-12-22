@@ -12,6 +12,11 @@
 --disp:"Dela Gothic One",Impact,"Arial Black",sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* Текстовий курсор видно лише там, де справді можна писати */
+body{caret-color:transparent;cursor:default;-webkit-user-select:none;user-select:none}
+input{caret-color:var(--gold);-webkit-user-select:text;user-select:text}
+#log{-webkit-user-select:text;user-select:text}
+.code,.fanbox .big{-webkit-user-select:all;user-select:all}
 body{margin:0;min-height:100vh;color:var(--text);font:17px/1.45 Rubik,"Segoe UI",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip;display:grid;grid-template-rows:auto auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--wall2)}
 /* Сцена */
 #stage{position:fixed;inset:0;z-index:-1;background:
