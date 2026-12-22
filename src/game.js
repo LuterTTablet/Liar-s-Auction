@@ -2,7 +2,9 @@
 <script>
 "use strict";
 const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, FREEZE=3000;
-const PREFIX="liars-auction-ua6-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// LOCK: відбиток ключа, його вписує build.ps1. Сам ключ є лише в посиланні та у файлі key.txt, якого немає в репозиторії
+const LOCK="@@LOCK@@";
+const PREFIX="liars-auction-ua7-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣"}, REACT=["🍅","🌹","🤡","👏","😱"];
 // v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
 const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
@@ -17,6 +19,19 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const token=store.get("la-token")||rand(20); store.set("la-token",token);
 let look=(keep.get("la-look")||"").split(",").map(Number); if(!okLook(look[0],look[1])) look=[Math.floor(Math.random()*8),0];
 function okLook(a,h){return Number.isInteger(a)&&a>=0&&a<8&&Number.isInteger(h)&&h>=0&&h<8}
+
+/* ===== Вхід за ключем ===== */
+// Адреси кімнат залежать від ключа: без нього не зайти, навіть якщо знати код кімнати й обійти екран входу
+let KEY="", ROOMS="", asked="";
+async function digest(s){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function unlock(k){
+  if(!k||!crypto.subtle||await digest("lock:"+k)!==LOCK) return false;
+  ROOMS=PREFIX+(await digest("room:"+k)).slice(0,24)+"-"; KEY=k; keep.set("la-key",k); return true;
+}
+const linkFor=code=>location.href.split("#")[0]+"#"+(code.length===6?"":"k="+KEY+"&")+"r="+code;
 
 function el(tag,props,...kids){
   const n=document.createElement(tag);
@@ -42,7 +57,7 @@ function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
 /* ===== Хост: єдине місце, де живе стан гри ===== */
 function hostRoom(){
   net("creating"); room=rand(5);
-  const p=peer=new Peer(PREFIX+room);
+  const p=peer=new Peer(ROOMS+room);
   p.on("open",()=>{
     net(""); if(H) return;
     H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
@@ -317,7 +332,7 @@ function joinRoom(code){
   function connect(){
     if(stopped) return;
     if(peer.disconnected){try{peer.reconnect()}catch(e){} return again()}
-    const old=link, c=link=peer.connect(PREFIX+room,{reliable:true}); lastSeen=Date.now();
+    const old=link, c=link=peer.connect(ROOMS+room,{reliable:true}); lastSeen=Date.now();
     if(old) old.close();
     c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
     c.on("data",m=>{

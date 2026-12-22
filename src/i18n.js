@@ -89,6 +89,10 @@ function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,
 const itemName=it=>I18N[LANG].items[it.i];
 // Порядок: uk, en, de, fr, pl, zh
 const MORE={
+lockD:["Гра відкривається лише за посиланням із ключем. Попроси його в того, хто тебе кличе. Глядачам досить коду глядача.","This game opens only with a link that has a key. Ask whoever invited you for it. Viewers just need a viewer code.","Das Spiel öffnet sich nur über einen Link mit Schlüssel. Frag die Person, die dich eingeladen hat. Zum Zuschauen reicht der Zuschauercode.","Le jeu ne s'ouvre qu'avec un lien contenant une clé. Demande-le à la personne qui t'invite. Pour regarder, le code spectateur suffit.","Gra otwiera się tylko z linku z kluczem. Poproś o niego osobę, która cię zaprasza. Widzom wystarczy kod widza.","只有带密钥的链接才能打开游戏，请向邀请你的人索取。观众只需观众代码。"],
+lockPh:["Посилання, ключ або код глядача","Link, key or viewer code","Link, Schlüssel oder Zuschauercode","Lien, clé ou code spectateur","Link, klucz lub kod widza","链接、密钥或观众代码"],
+lockGo:["Відкрити","Open","Öffnen","Ouvrir","Otwórz","打开"],
+eKey:["Ключ не підійшов. Перевір, чи посилання повне.","That key doesn't work. Check that the link is complete.","Der Schlüssel passt nicht. Prüfe, ob der Link vollständig ist.","Cette clé ne marche pas. Vérifie que le lien est complet.","Klucz nie pasuje. Sprawdź, czy link jest cały.","密钥不正确，请检查链接是否完整。"],
 rounds:["Раундів:","Rounds:","Runden:","Manches :","Rundy:","轮数："],
 fewer:["Менше раундів","Fewer rounds","Weniger Runden","Moins de manches","Mniej rund","减少轮数"],
 moreR:["Більше раундів","More rounds","Mehr Runden","Plus de manches","Więcej rund","增加轮数"],

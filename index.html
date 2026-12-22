@@ -367,7 +367,9 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 <script>
 "use strict";
 const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, FREEZE=3000;
-const PREFIX="liars-auction-ua6-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// LOCK: відбиток ключа, його вписує build.ps1. Сам ключ є лише в посиланні та у файлі key.txt, якого немає в репозиторії
+const LOCK="63d8691d324172418c8c668f2bfc16862db58e64baab6eec18bed2efd933e82c";
+const PREFIX="liars-auction-ua7-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣"}, REACT=["🍅","🌹","🤡","👏","😱"];
 // v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
 const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
@@ -382,6 +384,19 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const token=store.get("la-token")||rand(20); store.set("la-token",token);
 let look=(keep.get("la-look")||"").split(",").map(Number); if(!okLook(look[0],look[1])) look=[Math.floor(Math.random()*8),0];
 function okLook(a,h){return Number.isInteger(a)&&a>=0&&a<8&&Number.isInteger(h)&&h>=0&&h<8}
+
+/* ===== Вхід за ключем ===== */
+// Адреси кімнат залежать від ключа: без нього не зайти, навіть якщо знати код кімнати й обійти екран входу
+let KEY="", ROOMS="", asked="";
+async function digest(s){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function unlock(k){
+  if(!k||!crypto.subtle||await digest("lock:"+k)!==LOCK) return false;
+  ROOMS=PREFIX+(await digest("room:"+k)).slice(0,24)+"-"; KEY=k; keep.set("la-key",k); return true;
+}
+const linkFor=code=>location.href.split("#")[0]+"#"+(code.length===6?"":"k="+KEY+"&")+"r="+code;
 
 function el(tag,props,...kids){
   const n=document.createElement(tag);
@@ -407,7 +422,7 @@ function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
 /* ===== Хост: єдине місце, де живе стан гри ===== */
 function hostRoom(){
   net("creating"); room=rand(5);
-  const p=peer=new Peer(PREFIX+room);
+  const p=peer=new Peer(ROOMS+room);
   p.on("open",()=>{
     net(""); if(H) return;
     H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
@@ -682,7 +697,7 @@ function joinRoom(code){
   function connect(){
     if(stopped) return;
     if(peer.disconnected){try{peer.reconnect()}catch(e){} return again()}
-    const old=link, c=link=peer.connect(PREFIX+room,{reliable:true}); lastSeen=Date.now();
+    const old=link, c=link=peer.connect(ROOMS+room,{reliable:true}); lastSeen=Date.now();
     if(old) old.close();
     c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
     c.on("data",m=>{
@@ -793,6 +808,10 @@ function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,
 const itemName=it=>I18N[LANG].items[it.i];
 // Порядок: uk, en, de, fr, pl, zh
 const MORE={
+lockD:["Гра відкривається лише за посиланням із ключем. Попроси його в того, хто тебе кличе. Глядачам досить коду глядача.","This game opens only with a link that has a key. Ask whoever invited you for it. Viewers just need a viewer code.","Das Spiel öffnet sich nur über einen Link mit Schlüssel. Frag die Person, die dich eingeladen hat. Zum Zuschauen reicht der Zuschauercode.","Le jeu ne s'ouvre qu'avec un lien contenant une clé. Demande-le à la personne qui t'invite. Pour regarder, le code spectateur suffit.","Gra otwiera się tylko z linku z kluczem. Poproś o niego osobę, która cię zaprasza. Widzom wystarczy kod widza.","只有带密钥的链接才能打开游戏，请向邀请你的人索取。观众只需观众代码。"],
+lockPh:["Посилання, ключ або код глядача","Link, key or viewer code","Link, Schlüssel oder Zuschauercode","Lien, clé ou code spectateur","Link, klucz lub kod widza","链接、密钥或观众代码"],
+lockGo:["Відкрити","Open","Öffnen","Ouvrir","Otwórz","打开"],
+eKey:["Ключ не підійшов. Перевір, чи посилання повне.","That key doesn't work. Check that the link is complete.","Der Schlüssel passt nicht. Prüfe, ob der Link vollständig ist.","Cette clé ne marche pas. Vérifie que le lien est complet.","Klucz nie pasuje. Sprawdź, czy link jest cały.","密钥不正确，请检查链接是否完整。"],
 rounds:["Раундів:","Rounds:","Runden:","Manches :","Rundy:","轮数："],
 fewer:["Менше раундів","Fewer rounds","Weniger Runden","Moins de manches","Mniej rund","减少轮数"],
 moreR:["Більше раундів","More rounds","Mehr Runden","Plus de manches","Więcej rund","增加轮数"],
@@ -967,10 +986,35 @@ function setLang(v){
   if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
 }
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇":"🔊";labels()};
+const isWatch=c=>c.length===6&&Object.hasOwn(BROKERS,c[0]);
+// Читає ключ і код кімнати з посилання та прибирає їх з адресного рядка, щоб не засвітити на стрімі
+async function enter(){
+  const q=new URLSearchParams(location.hash.slice(1)), k=(q.get("k")||"").toUpperCase();
+  asked=(q.get("r")||"").toUpperCase().slice(0,6)||asked;
+  if(location.hash) try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(!await unlock(k)&&!KEY) await unlock(keep.get("la-key"));
+  if(asked) room=asked;
+  home(k&&!KEY?"eKey":"");
+}
+addEventListener("hashchange",()=>{if(!V&&!netKey&&location.hash.length>1)enter()});
+function locked(err){
+  errKey=err||"";
+  const msg=el("p",{class:"bad",role:"alert"},err?L(err):"");
+  const box=el("input",{class:"field",placeholder:L("lockPh"),ariaLabel:L("lockPh"),autocomplete:"off",value:isWatch(asked)?asked:"",onkeydown:e=>{if(e.key==="Enter")go()}});
+  const go=async()=>{
+    const s=box.value.trim(), q=new URLSearchParams(s.split("#")[1]||""), code=(q.get("r")||s).toUpperCase(), k=(q.get("k")||s).toUpperCase();
+    if(await unlock(k)){if(q.get("r"))room=asked=code;return home()}
+    if(isWatch(code)){app.querySelectorAll("button").forEach(b=>b.disabled=true);return joinRoom(code)}
+    errKey="eKey";msg.textContent=L("eKey");box.focus();
+  };
+  $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
+  app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),el("p",{},L("lockD")),el("div",{class:"row"},box,btn(L("lockGo"),go)),msg)));
+}
 function home(err){
+  if(!KEY) return locked(err);
   errKey=err||"";
   const name=el("input",{class:"field",maxLength:14,placeholder:L("name"),ariaLabel:L("name"),value:myName,oninput:e=>myName=e.target.value});
-  const code=el("input",{class:"field",maxLength:6,placeholder:L("code"),ariaLabel:L("code"),value:room||location.hash.slice(1,7).toUpperCase(),autocomplete:"off",oninput:e=>room=e.target.value});
+  const code=el("input",{class:"field",maxLength:6,placeholder:L("code"),ariaLabel:L("code"),value:room,autocomplete:"off",oninput:e=>room=e.target.value});
   const msg=el("p",{class:"bad",role:"alert"},err?L(err):"");
   const say=k=>{errKey=k;msg.textContent=L(k)};
   const go=f=>{
@@ -979,7 +1023,7 @@ function home(err){
     f();
   };
   const busy=()=>app.querySelectorAll("button").forEach(b=>b.disabled=true);
-  const join=()=>go(()=>{const c=code.value.trim().toUpperCase();if(c.length!==5&&!(c.length===6&&Object.hasOwn(BROKERS,c[0]))){say("eCode");return code.focus()}busy();joinRoom(c)});
+  const join=()=>go(()=>{const c=code.value.trim().toUpperCase();if(c.length!==5&&!isWatch(c)){say("eCode");return code.focus()}busy();joinRoom(c)});
   code.onkeydown=e=>{if(e.key==="Enter")join()};
   $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),
@@ -1076,7 +1120,7 @@ const claim=(v,h)=>h?L("claim",v.p[v.insider].name,h):L("silent",v.p[v.insider].
 const seat=(p,extra)=>el("div",{class:"seat"},avatar(p),p.name+(extra||""));
 const evBanner=v=>v.ev?[el("div",{class:"event"},el("span",{},EV[v.ev]),el("div",{},el("b",{},L(v.ev)),el("div",{},L(v.ev+"D"))))]:[];
 async function copyLink(b,code){
-  const url=location.href.split("#")[0]+"#"+code;
+  const url=linkFor(code);
   if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:L("title"),url});return}catch(e){if(e.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(url);b.textContent=L("copied")}catch(e){prompt(L("copyPrompt"),url)}
 }
@@ -1264,7 +1308,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("beforeunload",e=>{if(H&&H.p.length>1)e.preventDefault()});
 addEventListener("pagehide",()=>{if(peer)peer.destroy();if(air)air.end(true)});
-labels(); home();
+labels(); enter();
 </script>
 </body>
 </html>

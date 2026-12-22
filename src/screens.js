@@ -24,10 +24,35 @@ function setLang(v){
   if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
 }
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇":"🔊";labels()};
+const isWatch=c=>c.length===6&&Object.hasOwn(BROKERS,c[0]);
+// Читає ключ і код кімнати з посилання та прибирає їх з адресного рядка, щоб не засвітити на стрімі
+async function enter(){
+  const q=new URLSearchParams(location.hash.slice(1)), k=(q.get("k")||"").toUpperCase();
+  asked=(q.get("r")||"").toUpperCase().slice(0,6)||asked;
+  if(location.hash) try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(!await unlock(k)&&!KEY) await unlock(keep.get("la-key"));
+  if(asked) room=asked;
+  home(k&&!KEY?"eKey":"");
+}
+addEventListener("hashchange",()=>{if(!V&&!netKey&&location.hash.length>1)enter()});
+function locked(err){
+  errKey=err||"";
+  const msg=el("p",{class:"bad",role:"alert"},err?L(err):"");
+  const box=el("input",{class:"field",placeholder:L("lockPh"),ariaLabel:L("lockPh"),autocomplete:"off",value:isWatch(asked)?asked:"",onkeydown:e=>{if(e.key==="Enter")go()}});
+  const go=async()=>{
+    const s=box.value.trim(), q=new URLSearchParams(s.split("#")[1]||""), code=(q.get("r")||s).toUpperCase(), k=(q.get("k")||s).toUpperCase();
+    if(await unlock(k)){if(q.get("r"))room=asked=code;return home()}
+    if(isWatch(code)){app.querySelectorAll("button").forEach(b=>b.disabled=true);return joinRoom(code)}
+    errKey="eKey";msg.textContent=L("eKey");box.focus();
+  };
+  $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
+  app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),el("p",{},L("lockD")),el("div",{class:"row"},box,btn(L("lockGo"),go)),msg)));
+}
 function home(err){
+  if(!KEY) return locked(err);
   errKey=err||"";
   const name=el("input",{class:"field",maxLength:14,placeholder:L("name"),ariaLabel:L("name"),value:myName,oninput:e=>myName=e.target.value});
-  const code=el("input",{class:"field",maxLength:6,placeholder:L("code"),ariaLabel:L("code"),value:room||location.hash.slice(1,7).toUpperCase(),autocomplete:"off",oninput:e=>room=e.target.value});
+  const code=el("input",{class:"field",maxLength:6,placeholder:L("code"),ariaLabel:L("code"),value:room,autocomplete:"off",oninput:e=>room=e.target.value});
   const msg=el("p",{class:"bad",role:"alert"},err?L(err):"");
   const say=k=>{errKey=k;msg.textContent=L(k)};
   const go=f=>{
@@ -36,7 +61,7 @@ function home(err){
     f();
   };
   const busy=()=>app.querySelectorAll("button").forEach(b=>b.disabled=true);
-  const join=()=>go(()=>{const c=code.value.trim().toUpperCase();if(c.length!==5&&!(c.length===6&&Object.hasOwn(BROKERS,c[0]))){say("eCode");return code.focus()}busy();joinRoom(c)});
+  const join=()=>go(()=>{const c=code.value.trim().toUpperCase();if(c.length!==5&&!isWatch(c)){say("eCode");return code.focus()}busy();joinRoom(c)});
   code.onkeydown=e=>{if(e.key==="Enter")join()};
   $("chat").hidden=true; topBar.replaceChildren(); clearInterval(clock); document.body.dataset.phase="home";
   app.replaceChildren(el("div",{class:"hero"},mascot(),el("div",{},el("h1",{},L("title")),
@@ -133,7 +158,7 @@ const claim=(v,h)=>h?L("claim",v.p[v.insider].name,h):L("silent",v.p[v.insider].
 const seat=(p,extra)=>el("div",{class:"seat"},avatar(p),p.name+(extra||""));
 const evBanner=v=>v.ev?[el("div",{class:"event"},el("span",{},EV[v.ev]),el("div",{},el("b",{},L(v.ev)),el("div",{},L(v.ev+"D"))))]:[];
 async function copyLink(b,code){
-  const url=location.href.split("#")[0]+"#"+code;
+  const url=linkFor(code);
   if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:L("title"),url});return}catch(e){if(e.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(url);b.textContent=L("copied")}catch(e){prompt(L("copyPrompt"),url)}
 }
@@ -321,7 +346,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("beforeunload",e=>{if(H&&H.p.length>1)e.preventDefault()});
 addEventListener("pagehide",()=>{if(peer)peer.destroy();if(air)air.end(true)});
-labels(); home();
+labels(); enter();
 </script>
 </body>
 </html>
