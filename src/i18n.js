@@ -89,6 +89,9 @@ function L(k,...a){return (I18N[LANG][k]||I18N.uk[k]||k).replace(/\{(\d)\}/g,(_,
 const itemName=it=>I18N[LANG].items[it.i];
 // Порядок: uk, en, de, fr, pl, zh
 const MORE={
+sound:["Звук","Sound","Ton","Son","Dźwięk","声音"],
+music:["Музика","Music","Musik","Musique","Muzyka","音乐"],
+fx:["Кнопки й ефекти","Buttons and effects","Tasten und Effekte","Boutons et effets","Przyciski i efekty","按钮和音效"],
 lockD:["Гра відкривається лише за посиланням із ключем. Попроси його в того, хто тебе кличе. Глядачам досить коду глядача.","This game opens only with a link that has a key. Ask whoever invited you for it. Viewers just need a viewer code.","Das Spiel öffnet sich nur über einen Link mit Schlüssel. Frag die Person, die dich eingeladen hat. Zum Zuschauen reicht der Zuschauercode.","Le jeu ne s'ouvre qu'avec un lien contenant une clé. Demande-le à la personne qui t'invite. Pour regarder, le code spectateur suffit.","Gra otwiera się tylko z linku z kluczem. Poproś o niego osobę, która cię zaprasza. Widzom wystarczy kod widza.","只有带密钥的链接才能打开游戏，请向邀请你的人索取。观众只需观众代码。"],
 lockPh:["Посилання, ключ або код глядача","Link, key or viewer code","Link, Schlüssel oder Zuschauercode","Lien, clé ou code spectateur","Link, klucz lub kod widza","链接、密钥或观众代码"],
 lockGo:["Відкрити","Open","Öffnen","Ouvrir","Otwórz","打开"],

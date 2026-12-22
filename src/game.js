@@ -10,7 +10,7 @@ const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"�
 const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
 ["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
 const $=id=>document.getElementById(id), app=$("app"), topBar=$("top");
-let muted=false, peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
+let peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
 const keep={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>ABC[x%ABC.length]).join("");
@@ -43,12 +43,12 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const sign=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
 const itemText=(it,m=1)=>it.fx?L(it.fx)+(m>1?" ×"+m:""):L("value",sign(it.v*m));
 function beep(f,d=.1,type="square"){
-  if(muted) return;
+  if(!vol.fx||!wakeAudio()) return;
   try{
-    audio=audio||new AudioContext(); const o=audio.createOscillator(),g=audio.createGain();
+    const o=audio.createOscillator(),g=audio.createGain();
     o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.05,audio.currentTime);
     g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
-    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+    o.connect(g).connect(fxOut);o.start();o.stop(audio.currentTime+d);
   }catch(e){}
 }
 let netKey="";

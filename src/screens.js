@@ -13,7 +13,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!langBox.hidden){openLangs(f
 function labels(){
   document.documentElement.lang=LANG==="zh"?"zh-CN":LANG; document.title=L("title");
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
-  langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); $("mute").ariaLabel=L(muted?"unmute":"mute");
+  langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound();
   const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
 }
@@ -23,7 +23,6 @@ function setLang(v){
   labels();
   if(V){key="";V.left=Math.max(0,deadline-performance.now());render(V)} else if(!netKey) home(errKey);
 }
-$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇":"🔊";labels()};
 const isWatch=c=>c.length===6&&Object.hasOwn(BROKERS,c[0]);
 // Читає ключ і код кімнати з посилання та прибирає їх з адресного рядка, щоб не засвітити на стрімі
 async function enter(){
@@ -116,7 +115,7 @@ function openChat(on){chatBox.classList.toggle("open",on);chatBtn.ariaExpanded=S
 $("react").append(chatBtn);
 $("log").onclick=()=>{if(!chatBox.classList.contains("open"))openChat(true)};
 addEventListener("pointerdown",e=>{if(chatBox.classList.contains("open")&&!chatBox.contains(e.target)&&!globe.contains(e.target))openChat(false)});
-const buzz=p=>{if(!muted&&navigator.vibrate)navigator.vibrate(p)};
+const buzz=p=>{if(vol.fx&&navigator.vibrate)navigator.vibrate(p)};
 // iPhone не зменшує сторінку під клавіатуру, тож чат піднімаємо самі
 if(window.visualViewport){
   const vv=visualViewport, fit=()=>{const s=document.documentElement.style;s.setProperty("--vh",vv.height+"px");s.setProperty("--kb",(vv.scale>1.05?0:Math.max(0,innerHeight-vv.height-vv.offsetTop))+"px")};
