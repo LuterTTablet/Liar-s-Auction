@@ -43,6 +43,35 @@ body[data-phase=talk] #stage,body[data-phase=peek] #stage{filter:brightness(.62)
 .vol input{grid-column:2/4;width:100%;height:26px;margin:0;accent-color:var(--red2);cursor:pointer;touch-action:none}
 #sound :focus-visible{outline-color:var(--ink)}
 body:not([data-phase=home]) #lang{display:none}
+#help{position:fixed;right:7px;bottom:10px;z-index:10;width:50px;height:50px;padding:0;border-radius:50%;font:26px/1 var(--disp);border:3px solid var(--ink);box-shadow:0 5px 14px #0009}
+body[data-phase=home] #help{right:66px}
+.look.guide{display:block;width:min(620px,94vw);max-width:none;color-scheme:dark;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;padding:18px 22px 0;text-align:left}
+.guide h2{font-size:28px;text-align:center;margin-bottom:12px}
+.guide h3{font:19px var(--disp);color:var(--gold);margin:20px 0 8px}
+.rl{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:start;padding:7px 11px;margin-top:6px;background:var(--panel);border-radius:10px;font-size:16px;line-height:1.38}
+.rl .ic{font-size:25px;line-height:1.2;text-align:center}
+.shut-r{position:sticky;bottom:0;text-align:center;padding:26px 0 16px;margin-top:6px;background:linear-gradient(transparent,var(--wall) 34%);pointer-events:none}
+.shut-r button{pointer-events:auto}
+.reels{display:flex;gap:7px;justify-content:center;margin:5px 0}
+.reels span{width:54px;height:58px;display:grid;place-items:center;font-size:34px;line-height:1;background:#fff;color:var(--ink);border:3px solid var(--gold);border-radius:9px;box-shadow:inset 0 9px 9px -6px #0006,inset 0 -9px 9px -6px #0006}
+.slot{display:flex;align-items:center;justify-content:center;width:max-content;margin:8px auto;padding:4px 0 4px 10px;background:linear-gradient(#d8362f,#8c1512);border:3px solid var(--gold);border-radius:16px;box-shadow:0 6px 16px #0008}
+.lever,.lever:hover{position:relative;flex:none;width:50px;height:112px;margin:0 -36px 0 8px;padding:0;background:none;border:0;box-shadow:none;transform:none}
+.lever::before{content:"";position:absolute;left:17px;top:48px;width:16px;height:26px;background:var(--gold);border-radius:6px}
+.lever i{position:absolute;display:block}
+.stick{left:22px;top:14px;width:6px;height:46px;background:linear-gradient(90deg,#fff,#888);border-radius:3px;transform-origin:bottom}
+.ball{left:12px;top:2px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d94,#e0221a 55%,#8c0f0a)}
+button.lever{cursor:pointer}button.lever:disabled{filter:none}
+.ready .ball{animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 7px #ffd34d88,0 0 22px #ffd34d}}
+.down .stick{animation:stick .95s ease-in-out}.down .ball{animation:ball .95s ease-in-out}
+@keyframes stick{40%,50%{transform:scaleY(-.85)}}
+@keyframes ball{40%,50%{transform:translateY(80px)}}
+.pull{display:flex;gap:12px;align-items:center;justify-content:center;font:22px var(--disp);color:var(--gold)}
+.pull:empty{display:none}.pull .big{flex:none;white-space:nowrap;min-width:1.4em}
+.reels .roll{animation:reel .16s linear infinite}
+@keyframes reel{from{background-position:0 0;padding-bottom:16px}to{padding-top:16px}}
+.spin .late,.spin #top .chip b{visibility:hidden}
+.note:empty{display:none}.note{color:var(--gold);font-weight:600}
 .land{animation:turn 14s linear infinite}
 @keyframes turn{to{transform:translateX(-84px)}}
 #langs{position:fixed;right:10px;bottom:70px;z-index:10;width:178px;padding:8px;display:grid;gap:4px;background:var(--paper);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:88% 100%;animation:unfold .18s ease-out}
@@ -247,6 +276,9 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  #back span{display:none}
  #lang{width:44px;height:44px;right:8px;bottom:calc(7px + var(--safe))}
  #langs{bottom:calc(60px + var(--safe))}
+ #help{width:44px;height:44px;font-size:22px;right:8px;bottom:calc(7px + var(--safe))}
+ body[data-phase=home] #help{right:60px}
+ .look.guide{padding:14px 12px 0}.rl{font-size:15px;padding:6px 9px;gap:8px}
  button{padding:12px 16px}
  .field{width:100%}
  #top{display:block;padding:30px 0 0}
@@ -300,7 +332,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  .crate.show.pair .loot{font-size:48px}
  .crate.open .loot{transform:translate(-50%,-74px) scale(1)}
  .crate .rays{width:300px;height:300px;margin:-150px}
- .duo{gap:10px}.info{flex-basis:100%;gap:6px}
+ .duo:has(.slot) .crate{display:none}.pull{font-size:19px;gap:8px}.duo{gap:10px}.info{flex-basis:100%;gap:6px}
  body[data-phase=reveal] #app{gap:8px}
  body[data-phase=reveal] .stamp{font-size:23px;padding:6px 14px;border-width:4px}
  #app .chip{font-size:14px;padding:2px 9px 2px 5px}
@@ -311,7 +343,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  table{font-size:16px}td{padding:5px 13px}
  .podium svg{width:min(100%,78px)}
  #chat{position:fixed;inset:auto 0 var(--kb,0px);z-index:5;display:flex;flex-direction:column;max-width:none;padding:0 8px var(--safe);background:var(--wall2);border-top:2px solid var(--line)}
- #react{order:3;gap:5px;padding:6px 0;height:var(--bar)}
+ #react{order:3;gap:5px;padding:6px 52px 6px 0;height:var(--bar)}
  #react button{min-width:0;padding:0;font-size:22px}
  #ct{display:block}
  #react #ct{flex:1.25;background:#1f6054}
@@ -323,7 +355,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  #chat:not(.open) #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #chat:not(.open) #log div:not(:last-child){display:none}
  /* Коли друкуєш підказку чи запитання, смуга не займає місце над клавіатурою */
- body:has(#app input:focus) :is(#chat,#lang){display:none}
+ body:has(#app input:focus) :is(#chat,#lang,#help){display:none}
  body:has(#app input:focus) :is(.acts,.go){bottom:8px}
  #toast{top:96px;width:92vw;max-width:none}
  #toast div{padding:6px 12px;font-size:15px}
@@ -344,13 +376,15 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  .crowd .seat svg{width:48px;height:56px;margin-bottom:0}
  .hand{order:1;gap:8px;flex-wrap:nowrap}.acts{order:2}
  .hand:has(.small){flex-wrap:wrap}
+ .hand:has(.card:nth-child(3)) .card{flex:1;min-width:0;padding:6px 4px;font-size:12px;flex-direction:column;gap:0}
+ .tell{width:100%;font-size:14px}
  .hand .card{width:auto;padding:7px 14px;transform:none;display:flex;gap:6px;align-items:center}
  .hand .card span{font-size:19px}
  .crate.show{width:92px;height:77px;margin-top:54px}
  .crate.show .loot{font-size:54px}.crate.show.pair .loot{font-size:44px}
  .crate.open .loot{transform:translate(-50%,-66px) scale(1)}
  .items .big{font-size:19px}
- .hero .row:last-of-type{padding-right:50px}
+ .hero .row:last-of-type{padding-right:102px}
  .crowd:has(.seat:nth-child(5)){flex-wrap:nowrap;width:100%}
  .crowd:has(.seat:nth-child(5)) .seat{flex:1;min-width:0;width:auto;font-size:0}
  .crowd:has(.seat:nth-child(5)) .seat svg{width:100%;max-width:46px}
@@ -375,6 +409,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 </section>
 <div id="langs" hidden></div>
 <button id="lang" type="button" aria-expanded="false" aria-controls="langs"><svg viewBox="0 0 60 60" aria-hidden="true"><defs><clipPath id="gc"><circle cx="30" cy="30" r="26"/></clipPath><radialGradient id="gs" cx=".35" cy=".3" r=".8"><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#04122e" stop-opacity=".6"/></radialGradient><g id="gl"><path d="M4 13q8-6 17-3l4 5-6 4-2 6-5 1-3-4-5-2ZM16 29q8-1 11 5-1 7-6 10l-3 9-4-8-2-9Z"/><path d="M39 12q6-5 14-3l14 1 6 6-6 5-3 7-5-4-5 1-3-4-6 1-6-3ZM40 25q8-2 12 3l3 4-5 5-3 9-5-2-1-8-4-6ZM68 38q6-3 9 1l-1 6-7 1Z"/></g></defs><circle cx="30" cy="30" r="26" fill="#2f8fe0"/><g clip-path="url(#gc)"><g class="land" fill="#4fbf5b"><use href="#gl"/><use href="#gl" x="84"/></g><path d="M6 4h48v5q-24 5-48 0Z" fill="#fff"/><path d="M12 56q18-6 36 0Z" fill="#fff"/></g><circle cx="30" cy="30" r="26" fill="url(#gs)" stroke="#231512" stroke-width="3"/></svg></button>
+<button id="help" type="button">?</button>
 <button id="back" class="alt" type="button" hidden>←<span></span></button>
 <div id="sound" hidden></div>
 <button id="mute" class="alt" type="button" aria-expanded="false" aria-controls="sound">🔊</button>

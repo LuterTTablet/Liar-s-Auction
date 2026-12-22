@@ -13,7 +13,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!langBox.hidden){openLangs(f
 function labels(){
   document.documentElement.lang=LANG==="zh"?"zh-CN":LANG; document.title=L("title");
   if(LANG==="zh"&&!$("zhfont")) document.head.append(el("link",{id:"zhfont",rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&display=swap"}));
-  langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound();
+  langBox.querySelectorAll("button").forEach(b=>b.ariaPressed=String(b.dataset.l===LANG)); globe.ariaLabel=globe.title=L("lang"); paintSound(); helpBtn.ariaLabel=helpBtn.title=L("rules");
   $("back").lastChild.textContent=L("menu"); $("back").ariaLabel=$("back").title=L("toMenu");
   const i=$("chat").querySelector("input"); i.placeholder=L("chatPh"); i.ariaLabel=chatBtn.ariaLabel=L("chatLabel"); $("chat").querySelector("form button").ariaLabel=L("send");
   if(netKey) net(netKey);
@@ -58,7 +58,7 @@ backBtn.onclick=()=>{
   d.onclose=()=>d.remove(); document.body.append(d); d.showModal();
 };
 function home(err){
-  const ph=document.body.dataset.phase; clearInterval(clock); update=null; backBtn.hidden=true;
+  const ph=document.body.dataset.phase; document.body.classList.remove("spin"); clearInterval(clock); update=null; backBtn.hidden=true;
   if(ph&&ph!=="home"){
     document.querySelectorAll("dialog").forEach(d=>d.close()); openChat(false);
     return curtain(()=>{document.body.dataset.phase="home";$("log").replaceChildren();home(err)});
@@ -105,7 +105,7 @@ function show(v){
   }
   if(slid) topBar.querySelector(".players")?.scrollTo(slid,0);
   const k=v.phase+":"+v.round+":"+(v.me===v.insider)+":"+(v.me===0);
-  if(k!==key){key=k;if(v.phase==="bid")openChat(false);if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
+  if(k!==key){key=k;document.body.classList.remove("spin");if(v.phase==="bid"){openChat(false);document.querySelectorAll(".guide").forEach(d=>d.close())}if(v.phase==="peek"&&v.me===v.insider)buzz([80,60,80]);bits=[];raise=null;clearInterval(clock);update=SCREENS[v.phase](v)}
   if(update) update(v);
 }
 // Короткі події: приходять окремо від стану гри
@@ -115,9 +115,11 @@ function incoming(m){
   else if(m.t==="qa") addChat("❓ "+who(m.i)+":",`${m.text} → ${L(m.k)}`);
   else if(m.t==="react"&&REACT[m.e]) fling(m.e);
   else if(m.t==="det"){toast("🔎 "+L("detUsed",who(m.i)));[600,900,600,900].forEach((f,i)=>setTimeout(()=>beep(f,.08,"sine"),i*110))}
+  else if(m.t==="cant") toast(L("cant"));
+  else if(m.t==="shield"&&CARDS[m.k]){const s="🛡️ "+L("shieldHit",who(m.i),L(m.k));toast(s);addChat("🃏",s);beep(990,.3,"triangle")}
   else if(m.t==="card"&&CARDS[m.k]){
-    const s=`${CARDS[m.k]} ${who(m.i)} → ${who(m.to)}: ${L(m.k)}`; toast(s); addChat("🃏",s);
-    beep({freeze:1400,steal:300,push:220}[m.k],.35,"triangle");
+    const s=CARDS[m.k]+" "+(m.k==="mask"?L("maskOn"):who(m.i)+(m.to===undefined?"":" → "+who(m.to))+": "+L(m.k)); toast(s); addChat("🃏",s);
+    beep({freeze:1400,steal:300,push:220}[m.k]||520,.35,"triangle");
   }
 }
 function toast(s){
@@ -155,7 +157,13 @@ function countdown(node,nose){
   }; f(); clock=setInterval(f,200);
 }
 const loot=a=>a.map(x=>x.e).join("");
-const itemsBlock=(s,cls)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),el("p",{},itemText(it,s.m)))));
+// live: екран показу, де автомат справжній. Ричаг може смикнути лише покупець
+function machine(it,s){
+  const can=s.wait&&V.me===s.lead, arm=[el("i",{class:"stick"}),el("i",{class:"ball"})];
+  const lever=can?el("button",{type:"button",class:"lever ready",ariaLabel:L("lever"),title:L("lever"),onclick:()=>{lever.disabled=true;send({a:"pull"});setTimeout(()=>lever.disabled=false,1500)}},...arm):el("div",{class:"lever"+(s.pulled?" down":"")},...arm);
+  return el("div",{class:"slot"},el("div",{class:"reels"},...(it.reels||["?","?","?"]).map(x=>el("span",{},x))),lever);
+}
+const itemsBlock=(s,live)=>el("div",{class:"items"},...s.items.map(it=>el("div",{},el("div",{class:"emo"},it.e),el("div",{class:"big"},itemName(it)),...(live&&it.fx==="slot"?[machine(it,s)]:it.reels?[el("div",{class:"reels"},...it.reels.map(x=>el("span",{},x)))]:[]),el("p",{class:it.reels?"late":""},itemText(it,s.m)))));
 // Інсайдер підглядає, утримуючи кнопку; глядачеві картка відкрита завжди
 function secretCard(s,open){
   const card=el("div",{class:"secret"}), info=el("div",{style:"display:contents"});
@@ -275,7 +283,7 @@ const SCREENS={
   },
   bid(v){
     knock();
-    const blind=v.ev==="blind", bidder=v.me>=0&&v.me!==v.insider, price=el("div",{class:"big price"}), who=el("p"), fill=el("i"), crowd=el("div",{class:"crowd"}), seats=[], hand=el("div",{class:"row hand"});
+    const blind=v.ev==="blind", bidder=v.me>=0&&v.me!==v.insider, price=el("div",{class:"big price"}), who=el("p"), fill=el("i"), crowd=el("div",{class:"crowd"}), seats=[], hand=el("div",{class:"row hand"}), note=el("p",{class:"note"});
     v.p.forEach((p,i)=>{if(i!==v.insider){const s=seat(p), pad=el("span",{class:"paddle"});s.append(pad);seats.push({i,s,pad});crowd.append(s)}});
     app.replaceChildren(el("p",{class:"bubble"},claim(v,v.hint)),price,who,el("div",{class:"bar"},fill),crowd);
     let a,b,z,prev=0,mySeal=v.seal||0,frozenTill=[],handKey="",sel="";
@@ -286,7 +294,7 @@ const SCREENS={
         const to=n?Math.min(mySeal+n,Math.floor(V.p[V.me].money/50)*50):0; mySeal=to; send({a:"seal",to}); refresh();
       };
       a=btn("+50",()=>raise(50)); b=btn("+200",()=>raise(200)); if(blind) z=btn(L("reset"),()=>raise(0),"alt");
-      app.append(el("div",{class:"row acts"},a,b,...(z?[z]:[])),hand,el("p",{class:"dim keys"},L("keys")));
+      app.append(el("div",{class:"row acts"},a,b,...(z?[z]:[])),hand,note,el("p",{class:"dim keys"},L("keys")));
     }
     // Картка грається у два кроки: спершу сама картка, потім ціль
     const paintHand=()=>{
@@ -294,13 +302,13 @@ const SCREENS={
       const k=v.cards.join()+v.used+sel; if(k===handKey) return; handKey=k;
       if(v.used||!v.cards.length) return hand.replaceChildren();
       if(!sel) return hand.replaceChildren(...v.cards.map(c=>el("button",{type:"button",class:"card",title:L(c+"D"),onclick:()=>{sel=c;paintHand()}},el("span",{},CARDS[c]),L(c))));
-      const c=sel; hand.replaceChildren(el("span",{},`${CARDS[c]} ${L(c+"D")}:`),...seats.filter(s=>s.i!==v.me).map(s=>btn(v.p[s.i].name,()=>{send({a:"card",k:c,to:s.i});sel="";paintHand()},"small")),btn(L("cancel"),()=>{sel="";paintHand()},"alt small"));
+      const c=sel; hand.replaceChildren(el("span",{class:"tell"},`${CARDS[c]} ${L(c+"D")}`),...(SOLO.includes(c)?[btn(L("play"),()=>{send({a:"card",k:c});sel="";paintHand()},"small")]:seats.filter(s=>s.i!==v.me).map(s=>btn(v.p[s.i].name,()=>{send({a:"card",k:c,to:s.i});sel="";paintHand()},"small"))),btn(L("cancel"),()=>{sel="";paintHand()},"alt small"));
     };
     const refresh=()=>{
       const v=V, now=performance.now(), ice=i=>frozenTill[i]>now;
       seats.forEach(({i,s})=>s.classList.toggle("ice",ice(i)));
       if(blind){price.textContent=bidder?mySeal:"?";who.textContent=L("blindD")}
-      else{price.textContent=v.price;who.textContent=ice(v.me)?L("frozen"):v.lead<0?L("first"):v.lead===v.me?L("youLead"):L("leads",v.p[v.lead].name)}
+      else{price.textContent=v.price;who.textContent=ice(v.me)?L("frozen"):v.lead===-2?"🎭 "+L("leadsMask"):v.lead<0?L("first"):v.lead===v.me?L("youLead"):L("leads",v.p[v.lead].name)}
       if(!a) return;
       const m=v.p[v.me].money, cur=blind?mySeal:v.price, off=!blind&&(v.lead===v.me||ice(v.me));
       if(!blind){a.textContent=L("give",cur+50);b.textContent=L("give",cur+200)}
@@ -317,28 +325,62 @@ const SCREENS={
       v.p.forEach((p,i)=>frozenTill[i]=performance.now()+p.fz-1);
       seats.forEach(({i,s,pad})=>{s.classList.toggle("lead",!blind&&i===v.lead);if(i===v.lead)pad.textContent=v.price});
       if(v.price!==prev){prev=v.price;last=99;pop(price);beep(520+Math.min(v.price,1500)/2,.09)}
+      if(bidder) note.textContent=[v.spy?CARDS.spy+" "+L(v.spy):"",...(v.on||[]).map(k=>`${CARDS[k]} ${L(k)} ✓`)].filter(Boolean).join("  ");
       paintHand(); refresh();
     };
   },
   reveal(v){
-    const r=v.last, none=r.lead<0, good=!none&&r.deal>=0, box=crate("show"+(good?" win":"")+(r.items.length>1?" pair":""),loot(r.items)), sums=el("div",{class:"row"}), ev=el("div",{class:"evote"});
-    v.p.forEach((p,i)=>{
-      const voted=r.truth!==null&&i in r.votes, mark=voted?(r.votes[i]?"👍":"👎")+(r.votes[i]===r.truth?"✅":"❌"):"";
-      if(r.diff[i]||voted) sums.append(el("span",{class:"chip"},avatar(p),p.name,el("span",{class:r.diff[i]>=0?"good":"bad",style:"font-weight:800"},sign(r.diff[i])||"0"),mark))});
-    const info=el("div",{class:"info"},...(none?[]:[el("p",{},L("pays",v.p[r.lead].name,r.price))]),itemsBlock(r));
-    if(r.hint) info.append(el("p",{class:"bubble"},claim(v,r.hint),...(r.truth===null?[]:[" ",el("b",{class:"verdict "+(r.truth?"t":"l")},L(r.truth?"wasTrue":"wasLie"))])));
-    info.append(el("p",{},L("was",v.p[v.insider].name,L(r.seller?"sellerN":"saboN"),r.reward)));
-    app.replaceChildren(el("div",{class:"stamp"},L(none?"nosale":"sold")),el("div",{class:"duo"},box,info),sums,ev,
-      v.me===0?btn(v.round+1<v.total?L("next",PAY):L("results"),()=>send({a:"next"}),"go"):el("p",{class:"dim"},L("hostNext")));
+    const first=v.last, none=first.lead<0, box=crate("show"+(first.items.length>1?" pair":""),loot(first.items));
+    const sums=el("div",{class:"row late"}), ev=el("div",{class:"evote"}), extra=el("div"), foot=el("div",{class:"late"}), pull=el("div",{class:"pull"});
+    let items=itemsBlock(first,!none), state="", mine="";
+    const info=el("div",{class:"info"},...(none?[]:[el("p",{},L("pays",v.p[first.lead].name,first.price))]),pull,items,extra);
+    if(first.hint) info.append(el("p",{class:"bubble"},claim(v,first.hint),...(first.truth===null?[]:[" ",el("b",{class:"verdict "+(first.truth?"t":"l")},L(first.truth?"wasTrue":"wasLie"))])));
+    info.append(el("p",{},L("was",v.p[v.insider].name,L(first.seller?"sellerN":"saboN"),first.reward)));
+    app.replaceChildren(el("div",{class:"stamp"},L(none?"nosale":"sold")),el("div",{class:"duo"},box,info),sums,ev,foot); foot.append(v.me===0?btn(v.round+1<v.total?L("next",PAY):L("results"),()=>send({a:"next"}),"go"):el("p",{class:"dim"},L("hostNext")));
     knock();
-    setTimeout(()=>{
-      if(!box.isConnected) return;
-      box.classList.add("open"); if(none) return;
-      beep(good?880:140,.5,good?"triangle":"sawtooth"); burst(good?"coin":"smoke",good?90:45,box);
-      if(!good){app.classList.add("quake");setTimeout(()=>app.classList.remove("quake"),600)}
-    },650);
-    let mine="";
+    // Барабани крутяться в усіх, а суми сховані, доки не зупиниться останній
+    const roll=(r,done)=>{
+      const all=[...items.querySelectorAll(".reels")].flatMap((n,j)=>{const it=r.items.filter(x=>x.reels)[j];return [...n.children].map((s,i)=>({s,end:it.reels[i],pool:REELS[it.fx]}))});
+      let t=0; all.forEach(x=>x.s.classList.add("roll"));
+      const id=setInterval(()=>{
+        if(!box.isConnected) return clearInterval(id);
+        t++; all.forEach((x,i)=>{const stop=9+i*7; if(t<stop)x.s.textContent=pick(x.pool); else if(t===stop){x.s.textContent=x.end;x.s.classList.remove("roll");beep(500+i*140,.12,"triangle")}});
+        if(t%2) beep(240,.02); if(t>=9+(all.length-1)*7+4){clearInterval(id);done()}
+      },80);
+    };
+    const waiting=r=>{
+      const t=el("span",{class:"big"}), me=v.me===r.lead;
+      pull.append(L(me?"pullYou":"pullWho",v.p[r.lead].name),t); countdown(t); if(me) buzz([80,60,80]);
+      // Невидимі суми й кнопка тримають місце, щоб автомат не стрибав після ривка
+      document.body.classList.add("spin"); sums.append(el("span",{class:"chip"},avatar(v.p[r.lead]),"0"));
+      setTimeout(()=>{if(box.isConnected)box.classList.add("open")},650);
+    };
+    const settled=(v,r)=>{
+      const good=!none&&r.deal>=0, spin=r.items.some(x=>x.reels)&&!calm.matches;
+      clearInterval(clock); pull.style.visibility="hidden"; sums.replaceChildren(); if(!spin) document.body.classList.remove("spin");
+      const now=itemsBlock(r,!none); items.replaceWith(now); items=now;
+      if(spin){document.body.classList.add("spin");items.querySelectorAll(".reels span").forEach(x=>x.textContent="?")}
+      v.p.forEach((p,i)=>{
+        const voted=r.truth!==null&&i in r.votes, mark=voted?(r.votes[i]?"👍":"👎")+(r.votes[i]===r.truth?"✅":"❌"):"";
+        if(r.diff[i]||voted) sums.append(el("span",{class:"chip"},avatar(p),p.name,el("span",{class:r.diff[i]>=0?"good":"bad",style:"font-weight:800"},sign(r.diff[i])||"0"),mark))});
+      if(r.insured) extra.append(el("p",{class:"good late"},"🧯 "+L("insured",r.insured)));
+      const finish=()=>{
+        if(!box.isConnected) return;
+        document.body.classList.remove("spin"); if(good) box.classList.add("win");
+        beep(good?880:140,.5,good?"triangle":"sawtooth"); burst(good?"coin":"smoke",good?90:45,items.querySelector(".slot")||box);
+        if(!good){app.classList.add("quake");setTimeout(()=>app.classList.remove("quake"),600)}
+      };
+      if(r.pulled){beep(160,.18,"square");buzz(60)}
+      // Після ривка барабани рушають, коли ричаг дійде до низу
+      setTimeout(()=>{
+        if(!box.isConnected) return;
+        box.classList.add("open"); if(none) return;
+        if(spin) roll(r,finish); else finish();
+      },r.pulled?380:650);
+    };
     return v=>{
+      const r=v.last, s=r.wait?"wait":"done";
+      if(s!==state){state=s;if(r.wait)waiting(r);else settled(v,r)}
       if(!v.opts) return ev.replaceChildren();
       ev.replaceChildren(el("p",{},L(v.me<0?"evYour":"evVote")),el("div",{class:"row"},...v.opts.map(o=>v.me<0
         ?el("button",{type:"button",class:"mark",ariaPressed:String(o.k===mine),title:L(o.k+"D"),onclick:()=>{mine=o.k;send({a:"ov",k:o.k});update(V)}},`${EV[o.k]} ${L(o.k)} · ${o.n}`)

@@ -1,14 +1,16 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 "use strict";
-const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, FREEZE=3000;
+const START=1000, PAY=100, PEEK=60, TALK=60, FIRST=15, AFTER=7, MAX=8, MAXR=30, MAXW=2000, VOTE=75, FOOL=50, QTIME=10, PULL=20, FREEZE=3000;
 // LOCK: відбиток ключа, його вписує build.ps1. Сам ключ є лише в посиланні та у файлі key.txt, якого немає в репозиторії
 const LOCK="@@LOCK@@";
-const PREFIX="liars-auction-ua7-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣"}, REACT=["🍅","🌹","🤡","👏","😱"];
+const PREFIX="liars-auction-ua8-", ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const EV={double:"💰",blind:"🙈",two:"🎁",fog:"🌫️"}, CARDS={freeze:"❄️",steal:"🧤",push:"📣",potato:"🥔",shield:"🛡️",spy:"👀",rush:"⏰",mask:"🎭",insure:"🧯"}, REACT=["🍅","🌹","🤡","👏","😱"];
 // v: вартість; fx: особливий ефект. Назви лежать у перекладах за номером
 const ITEMS=[["⌚",900],["💣",-400],["⏰",50],["💎",1200],["🪨",0],["🦷",-100],["🧀",600],["🧦",-150],["🍄",850],["🐱",700],["🐝",-300],["🤖",450],
-["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
+["🖥️",1000],["🧱",-50],["🏋️",200],["💌",800],["💨",0],["🧾","tax"],["🏹","rob"],["🎁","gift"],["🤡",-200],["🪃","boom"],["🫖",550],["🎈",10],
+["🧸",150],["👑",100],["🛸",950],["🥚",1100],["🎸",50],["🗿",650],["🧻",800],["🥒",0],["📱",-100],["🪑",-50],["🎻",1150],["🦆",500],["🪳",-250],["🧃",-150],["🖼️",750],["🏆",100],["🪙",900],["🌵",-200],["🧨",-350],["🍕",400],["🔑",300],["🕶️",350],["🐉",-450],
+["🪞","mirror"],["🎰","slot"],["🐷","pig"],["🎲","dice"],["🧲","magnet"],["🏷️","back"],["🎉","party"],["🧚","poor"],["⚖️","sue"]].map(([e,x],i)=>typeof x==="string"?{i,e,fx:x}:{i,e,v:x});
 const $=id=>document.getElementById(id), app=$("app"), topBar=$("top");
 let peer=null, air=null, H=null, link=null, V=null, key="", update=null, deadline=0, clock=null, audio=null, myName="", room="";
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
@@ -41,7 +43,9 @@ function el(tag,props,...kids){
 const btn=(t,f,c)=>el("button",{type:"button",onclick:f,class:c||""},t);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const sign=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
-const itemText=(it,m=1)=>it.fx?L(it.fx)+(m>1?" ×"+m:""):L("value",sign(it.v*m));
+const REELS={slot:["🍒","💎","🍋","🔔","💩"],dice:["⚀","⚁","⚂","⚃","⚄","⚅"]};
+const SOLO=["shield","spy","rush","mask","insure"]; // ці картки граються без цілі
+const itemText=(it,m=1)=>it.out!==undefined?L("value",sign(it.out)):it.fx?L(it.fx)+(m>1&&it.fx!=="mirror"?" ×"+m:""):L("value",sign(it.v*m));
 function beep(f,d=.1,type="square"){
   if(!vol.fx||!wakeAudio()) return;
   try{
@@ -174,7 +178,7 @@ function act(i,m){
     H.round=-1;H.insider=-1;H.deck=[];H.opts=null;H.total=H.rounds;
     // Удвох торгуватися ні з ким, тож додаємо бота. Інсайдером він не буває
     if(H.size===2) H.p.push({name:"Bot",bot:true,conn:null,on:true,av:8,hat:0});
-    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,cards:[0,1].map(()=>pick(Object.keys(CARDS))),st:{fooled:0,right:0,wrong:0,best:0,worst:0}}));
+    H.p.forEach(p=>Object.assign(p,{money:START,det:true,frozen:0,cards:shuffle(Object.keys(CARDS)).slice(0,2),st:{fooled:0,right:0,wrong:0,best:0,worst:0}}));
     nextRound(); return true;
   case "hint": case "ready":
     if(!ins||ph!=="peek") return false;
@@ -197,8 +201,9 @@ function act(i,m){
     if(ph!=="bid"||H.ev==="blind"||ins||now<p.frozen||!Number.isInteger(m.to)||m.to%50||m.to<=H.price||m.to>H.price+200||m.to>p.money||i===H.lead) return false;
     place(i,m.to); return true;
   case "seal": if(ph!=="bid"||H.ev!=="blind"||ins||!Number.isInteger(m.to)||m.to%50||m.to<0||m.to>p.money) return false; H.sealed[i]={to:m.to,at:now}; return true;
-  case "card": return playCard(i,m.k,m.to);
-  case "next": if(!host||ph!=="reveal") return false; nextRound(); return true;
+  case "card": if(playCard(i,m.k,m.to)) return true; if(ph==="bid"){const no={t:"cant"};if(p.conn&&p.conn.open)p.conn.send(no);else if(host)incoming(no)} return false;
+  case "pull": if(ph!=="reveal"||!H.wait||i!==H.lead) return false; settle(); return true;
+  case "next": if(!host||ph!=="reveal"||H.wait) return false; nextRound(); return true;
   case "lobby": if(!host||ph!=="end") return false; H.p=H.p.filter(p=>p.on&&!p.bot);H.insider=-1;H.ev="";phase("lobby",0); return true;
   }
   return false;
@@ -225,13 +230,25 @@ function botTick(){
 }
 function playCard(i,k,to){
   const p=H.p[i], q=Number.isInteger(to)?H.p[to]:null;
-  if(H.phase!=="bid"||H.ev==="blind"||!q||i===H.insider||to===H.insider||to===i||H.used[i]||!p.cards.includes(k)) return false;
-  if(k==="freeze") q.frozen=Date.now()+FREEZE;
-  else if(k==="steal"){
-    // Лідер торгів не може втратити монети, якими вже поставив
-    const x=Math.min(100,q.money-(H.lead===to?H.price:0)); if(x<=0) return false; q.money-=x;p.money+=x;
-  }else{if(H.lead===to||H.price+50>q.money) return false; place(to,H.price+50)}
-  H.used[i]=true; p.cards.splice(p.cards.indexOf(k),1); all({t:"card",k,i,to}); return true;
+  if(H.phase!=="bid"||H.ev==="blind"||i===H.insider||H.used[i]||!p.cards.includes(k)) return false;
+  const spend=()=>{H.used[i]=true;p.cards.splice(p.cards.indexOf(k),1);return true};
+  if(SOLO.includes(k)){
+    if(k==="rush"){if(H.end-Date.now()<3500) return false; H.end=Date.now()+3000;all({t:"card",k,i})}
+    else if(k==="spy"){const s=H.items.reduce((n,x)=>n+(x.v||0),0)*(H.ev==="double"?2:1); H.spy[i]=H.items.some(x=>x.fx)?"spyFx":s>=500?"spyHi":"spyLo"}
+    else{H.on[k][i]=true; if(k==="mask") all({t:"card",k})}
+    return spend();
+  }
+  if(!q||to===H.insider||to===i) return false;
+  // Лідер торгів не може втратити монети, якими вже поставив
+  const loose=n=>Math.max(0,Math.min(100,H.p[n].money-(H.lead===n?H.price:0))), pushable=n=>H.lead!==n&&H.price+50<=H.p[n].money;
+  if(k==="steal"&&!loose(to)||k==="push"&&!pushable(to)||k==="potato"&&(H.lead!==i||q.money<H.price)) return false;
+  // Щит розвертає картку проти того, хто її зіграв
+  let from=i, at=to; const back=H.on.shield[to]; if(back){H.on.shield[to]=false;from=to;at=i}
+  if(k==="freeze") H.p[at].frozen=Date.now()+FREEZE;
+  else if(k==="steal"){const x=loose(at);H.p[at].money-=x;H.p[from].money+=x}
+  else if(k==="push"){if(pushable(at))place(at,H.price+50)}
+  else if(!back) place(at,H.price);
+  all({t:"card",k,i,to}); if(back) all({t:"shield",i:to,k}); return spend();
 }
 function hostTick(){
   botTick(); const now=Date.now();
@@ -239,7 +256,7 @@ function hostTick(){
   if(H.fresh&&now-(H.freshAt||0)>400){H.fresh=false;H.freshAt=now;sync()}
   if(H.phase==="talk"){const q=H.qs.find(q=>!q.ans); if(q&&now>=q.end){answer(q,"hush");return sync()}}
   if(!H.end||now<H.end) return;
-  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else return;
+  if(H.phase==="peek") openTalk(); else if(H.phase==="talk") openBids(); else if(H.phase==="bid") sold(); else if(H.wait) settle(); else return;
   sync();
 }
 function pickEvent(){
@@ -252,35 +269,61 @@ function draw(){if(!H.deck.length)H.deck=shuffle([...ITEMS]);return H.deck.pop()
 function nextRound(){
   if(H.round+1>=H.total){H.insider=-1;H.ev="";H.titles=titles();return phase("end",0)}
   H.round++; if(H.round>0) H.p.forEach(p=>p.money+=PAY);
+  if(H.round>0&&H.round%3===0) H.p.forEach(p=>{if(p.cards.length<3)p.cards.push(pick(Object.keys(CARDS).filter(k=>!p.cards.includes(k))))});
   do H.insider=(H.insider+1)%H.p.length; while(!H.p[H.insider].on||H.p[H.insider].bot);
   H.ev=pickEvent(); H.items=H.ev==="two"?[draw(),draw()]:[draw()];
-  Object.assign(H,{seller:Math.random()<.5,hint:"",truth:null,votes:{},det:{},qs:[],used:{},sealed:{},price:0,lead:-1});
+  Object.assign(H,{seller:Math.random()<.5,hint:"",truth:null,votes:{},det:{},qs:[],used:{},spy:{},on:{shield:{},mask:{},insure:{}},sealed:{},price:0,lead:-1});
   phase("peek",PEEK);
 }
-function useItem(it,b,price,m){
-  if(it.fx==="tax") b.money-=Math.round(b.money/4*m);
+// Повертає копію предмета; out: скільки він дав, reels: що випало на барабанах
+function useItem(it,b,price,m,ins,wasPoor){
+  const r={...it}, gain=n=>{r.out=n;b.money=Math.max(0,b.money+n)}, take=(p,n)=>{const x=Math.min(n,p.money);p.money-=x;b.money+=x};
+  if(it.fx==="slot"){
+    const x=Math.random(); let s=x<.1?["💎","💎","💎"]:["🍒","🍒","🍒"];
+    if(x>=.5) do s=[0,1,2].map(()=>pick(REELS.slot)); while(s[0]===s[1]&&s[1]===s[2]);
+    r.reels=s; gain((x<.1?2000:x<.5?1000:-500)*m);
+  }
+  else if(it.fx==="dice"){const n=1+Math.floor(Math.random()*6);r.reels=[REELS.dice[n-1]];gain(n*150*m)}
+  else if(it.fx==="pig") gain(Math.min(1500,200+100*H.round)*m);
+  else if(it.fx==="poor") gain((wasPoor?900:100)*m);
+  else if(it.fx==="mirror") [b.money,ins.money]=[ins.money,b.money];
+  else if(it.fx==="back") b.money+=price*m;
+  else if(it.fx==="party") H.p.forEach(p=>p.money+=200*m);
+  else if(it.fx==="sue") take(ins,400*m);
+  else if(it.fx==="magnet") take(H.p.filter(p=>p!==b).sort((x,y)=>y.money-x.money)[0],300*m);
+  else if(it.fx==="tax") b.money-=Math.round(b.money/4*m);
   else if(it.fx==="boom") b.money+=price*2*m;
   else if(it.fx==="rob") H.p.forEach(p=>{if(p!==b){const x=Math.min(150*m,p.money);p.money-=x;b.money+=x}});
   else if(it.fx==="gift") H.p.forEach(p=>{if(p!==b){const x=Math.min(100*m,b.money);b.money-=x;p.money+=x}});
   else b.money=Math.max(0,b.money+it.v*m);
+  return r;
 }
 function sold(){
   if(H.ev==="blind"){
     const s=Object.entries(H.sealed).map(([i,x])=>({i:+i,...x})).filter(x=>x.to>0).sort((a,b)=>b.to-a.to||a.at-b.at)[0];
     H.price=s?s.to:0; H.lead=s?s.i:-1;
   }
-  const {price,lead,items,truth}=H, m=H.ev==="double"?2:1, before=H.p.map(p=>p.money), ins=H.p[H.insider];
+  const p=H.p[H.lead];
+  if(!p||!H.items.some(x=>x.fx==="slot")) return settle();
+  // Автомат чекає, доки покупець смикне ричаг. Результату ще немає ні в кого; якщо покупця немає, ричаг спрацює сам
+  H.wait=true; H.last={wait:true,hint:H.hint,truth:H.truth,price:H.price,lead:H.lead,items:H.items,m:H.ev==="double"?2:1,seller:H.seller,reward:reward()};
+  phase("reveal",p.bot||!p.on?3:PULL);
+}
+const reward=()=>H.seller?Math.round(H.price/2):Math.max(0,400-Math.round(H.price/2));
+function settle(){
+  const {price,lead,truth}=H, m=H.ev==="double"?2:1, before=H.p.map(p=>p.money), ins=H.p[H.insider]; let items=H.items, insured=0;
   if(lead>=0){
-    const b=H.p[lead]; b.money-=price; items.forEach(it=>useItem(it,b,price,m));
+    const b=H.p[lead]; b.money-=price; items=items.map(it=>useItem(it,b,price,m,ins,before[lead]===Math.min(...before)));
+    if(H.on.insure[lead]&&b.money<before[lead]){insured=Math.round((before[lead]-b.money)/2);b.money+=insured}
     const d=b.money-before[lead]; b.st.best=Math.max(b.st.best,d); b.st.worst=Math.min(b.st.worst,d);
   }
-  const deal=lead>=0?H.p[lead].money-before[lead]:0, reward=H.seller?Math.round(price/2):Math.max(0,400-Math.round(price/2));
-  ins.money+=reward;
+  const deal=lead>=0?H.p[lead].money-before[lead]:0, paid=reward();
+  ins.money+=paid;
   if(truth!==null) for(const [i,yes] of Object.entries(H.votes)){
     const p=H.p[i]; if(yes===truth){p.money+=VOTE;p.st.right++}else{p.st.wrong++;ins.money+=FOOL;ins.st.fooled++}
   }
-  H.last={hint:H.hint,truth,price,lead,items,m,seller:H.seller,reward,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
-  H.opts=H.w.length&&H.round+1<H.total?shuffle(Object.keys(EV)).slice(0,3):null;
+  H.last={hint:H.hint,truth,price,lead,items,m,insured,seller:H.seller,reward:paid,pulled:!!H.wait,deal,votes:{...H.votes},diff:H.p.map((p,i)=>p.money-before[i])};
+  H.wait=false; H.opts=H.w.length&&H.round+1<H.total?shuffle(Object.keys(EV)).slice(0,3):null;
   phase("reveal",0);
 }
 function titles(){
@@ -294,6 +337,9 @@ function viewFor(i,w){
   const v={phase:ph,me:i,room:w?H.watch:room,round:H.round,total:H.total,rounds:H.rounds,size:H.size,insider:H.insider,price:H.price,lead:H.lead,span:H.span||0,ev:H.ev,fans:H.w.length,
     left:H.end?Math.max(0,H.end-now):0,p:H.p.map(p=>({name:p.name,money:p.money,on:p.on,av:p.av,hat:p.hat,bot:!!p.bot,fz:Math.max(0,(p.frozen||0)-now)}))};
   if(i===0) v.watch=H.watch;
+  if(!w&&ph!=="lobby"&&ph!=="end") v.cards=me.cards;
+  // Лідера в масці бачить лише він сам
+  if(ph==="bid"&&H.lead>=0&&H.lead!==i&&H.on.mask[H.lead]) v.lead=-2;
   if(ph==="talk"||ph==="bid") v.hint=H.hint;
   if(live&&(w||i===H.insider)) v.secret={items:H.ev==="fog"&&!w?null:H.items,m:H.ev==="double"?2:1,seller:H.seller,truth:H.truth};
   if(ph==="talk"){
@@ -301,7 +347,7 @@ function viewFor(i,w){
     if(!w){v.vote=H.votes[i];v.canDet=me.det;v.det=H.det[i];v.asked=H.qs.some(q=>q.i===i)}
     const q=H.qs.find(q=>!q.ans)||H.qs[H.qs.length-1]; if(q) v.q={i:q.i,text:q.text,ans:q.ans,left:Math.max(0,q.end-now)};
   }
-  if(ph==="bid"&&!w&&i!==H.insider){v.cards=me.cards;v.used=!!H.used[i];v.seal=H.sealed[i]?H.sealed[i].to:0}
+  if(ph==="bid"&&!w&&i!==H.insider){v.used=!!H.used[i];v.spy=H.spy[i];v.on=Object.keys(H.on).filter(k=>H.on[k][i]);v.seal=H.sealed[i]?H.sealed[i].to:0}
   if(ph==="reveal"){
     v.last=H.last;
     if(H.opts) v.opts=H.opts.map(k=>({k,n:H.w.filter(x=>x.ov===k).length}));
