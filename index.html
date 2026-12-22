@@ -37,6 +37,7 @@ body[data-phase=talk] #stage,body[data-phase=peek] #stage{filter:brightness(.62)
 .vol .num{font-variant-numeric:tabular-nums}
 .vol input{grid-column:2/4;width:100%;height:26px;margin:0;accent-color:var(--red2);cursor:pointer;touch-action:none}
 #sound :focus-visible{outline-color:var(--ink)}
+body:not([data-phase=home]) #lang{display:none}
 .land{animation:turn 14s linear infinite}
 @keyframes turn{to{transform:translateX(-84px)}}
 #langs{position:fixed;right:10px;bottom:70px;z-index:10;width:178px;padding:8px;display:grid;gap:4px;background:var(--paper);border:3px solid var(--gold);border-radius:14px;box-shadow:0 14px 34px #000b;transform-origin:88% 100%;animation:unfold .18s ease-out}
@@ -305,7 +306,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
  table{font-size:16px}td{padding:5px 13px}
  .podium svg{width:min(100%,78px)}
  #chat{position:fixed;inset:auto 0 var(--kb,0px);z-index:5;display:flex;flex-direction:column;max-width:none;padding:0 8px var(--safe);background:var(--wall2);border-top:2px solid var(--line)}
- #react{order:3;gap:5px;padding:6px 52px 6px 0;height:var(--bar)}
+ #react{order:3;gap:5px;padding:6px 0;height:var(--bar)}
  #react button{min-width:0;padding:0;font-size:22px}
  #ct{display:block}
  #react #ct{flex:1.25;background:#1f6054}
@@ -1200,7 +1201,7 @@ function render(v){
   show(v);
 }
 function show(v){
-  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; document.body.dataset.phase=v.phase;
+  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; openLangs(false); document.body.dataset.phase=v.phase;
   $("chat").querySelector("form").hidden=v.me<0;
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();

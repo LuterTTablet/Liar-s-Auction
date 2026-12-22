@@ -92,7 +92,7 @@ function render(v){
   show(v);
 }
 function show(v){
-  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; document.body.dataset.phase=v.phase;
+  deadline=v.at+v.left; $("chat").hidden=false; backBtn.hidden=false; openLangs(false); document.body.dataset.phase=v.phase;
   $("chat").querySelector("form").hidden=v.me<0;
   v.p.forEach(p=>{if(p.bot)p.name=L("bot")});
   const kept=topBar.querySelector(".players"), slid=kept?kept.scrollLeft:0; topBar.replaceChildren();
