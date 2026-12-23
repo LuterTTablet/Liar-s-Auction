@@ -1,37 +1,29 @@
-# Аукціон брехунів
+# Liars' Auction
 
-Гра для компанії від 2 до 8 гравців у браузері, на комп'ютері й телефоні. Інсайдер бачить, що в ящику, і пише підказку. Можна брехати. Решта торгується наосліп.
+A browser party game for 2 to 8 players, on desktop and mobile.
 
-Мови: українська, англійська, німецька, французька, польська, китайська.
+Each round, one player sees what's in the crate and writes a hint for everyone else. Lying is allowed. The others bid blind, and the richest player at the end wins.
 
-## Як грати
+## Features
 
-1. Відкрий сторінку гри та створи кімнату.
-2. Надішли друзям посилання або код кімнати.
-3. Обери кількість гравців і раундів та починай.
+- **Two modes:** Simple, or Chaos with secret missions, item collections and an all-in final round
+- 56 items, 9 cards, random events and a slot machine the buyer spins
+- Lie detector, yes-or-no questions, reactions and customizable quick chat
+- Viewer mode for streams
+- Six languages: English, Ukrainian, German, French, Polish and Chinese
 
-Вкладку хоста не закривай: гра працює в ній.
+## How to play
 
-Кнопка «?» унизу праворуч показує правила, події, картки й особливі предмети. Її можна відкрити і в меню, і під час гри.
+The game is invite-only, so you need an invite link from the owner.
 
-## Режими
+1. Open the link and create a room.
+2. Share the room link with your friends.
+3. Pick the mode, players and rounds, then start.
 
-- **Простий:** підказки, торги, події та картки.
-- **Хаос:** ще й таємні завдання, колекції предметів та останній раунд «Ва-банк» із потрійним ефектом.
+Keep the host's tab open, because the game runs in it. Press **?** at any time to see the full rules.
 
-Кнопка ⚡ біля чату надсилає готові фрази. Набір змінюється в меню, кнопка «Швидкий чат».
+## Development
 
-## Вхід за ключем
+The source is in `src`. Run `build.ps1` to build the game and `serve.ps1` to test it at `http://localhost:8137`.
 
-Гра відкривається лише за посиланням із ключем: `адреса#k=КЛЮЧ`. Ключ лежить у файлі `key.txt` на комп'ютері власника, а в коді є тільки його відбиток. Щоб старі посилання перестали діяти, видали `key.txt`, запусти `build.ps1` і запуш зміни. Глядачам ключ не потрібен.
-
-## Файли
-
-- `index.html`: онлайн-гра, яку відкриває GitHub Pages. `online.html` такий самий, його можна надіслати файлом.
-- `auction.html`: перша версія, для гри за одним комп'ютером.
-- `src`: код гри. Після змін запусти `build.ps1`, він збере обидва файли.
-- `serve.ps1`: запускає гру на http://localhost:8137 для перевірки.
-
-## Зв'язок
-
-Гравці з'єднуються напряму через [PeerJS](https://peerjs.com), тому учасники кімнати технічно можуть бачити IP одне одного. Режим глядача працює через публічний MQTT-сервер.
+Players connect directly to the host through [PeerJS](https://peerjs.com), so the host and players may be able to see each other's IP addresses.
