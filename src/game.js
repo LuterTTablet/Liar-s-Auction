@@ -66,19 +66,22 @@ function net(k){netKey=k;$("net").hidden=!k;$("net").textContent=k?L(k):""}
 
 /* ===== Хост: єдине місце, де живе стан гри ===== */
 // Вихід у меню: кожна роль закриває свій зв'язок по-своєму
-let leave=null, beats=[];
+let leave=null, beats=[], relays=[];
+// Лише STUN: безкоштовні TURN-сервери PeerJS більше не існують, замість них є запасний шлях нижче
+const ICE={config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}],sdpSemantics:"unified-plan"}};
 function closeRoom(){
-  const p=peer, a=air; for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send({t:"bye"}); onAir({t:"bye"});
+  const p=peer, a=air, rs=relays; relays=[]; for(const x of H.p) if(x.conn&&x.conn.open) x.conn.send({t:"bye"}); onAir({t:"bye"});
   beats.forEach(clearInterval); H=null;V=null;air=null;peer=null;leave=null;key="";room=asked="";
-  setTimeout(()=>{p.destroy();if(a)a.end(true)},500); net(""); home();
+  setTimeout(()=>{p.destroy();if(a)a.end(true);rs.forEach(c=>c.end(true))},500); net(""); home();
 }
 function hostRoom(){
   net("creating"); room=rand(5);
-  const p=peer=new Peer(ROOMS+room);
+  const p=peer=new Peer(ROOMS+room,ICE);
   p.on("open",()=>{
     net(""); if(H) return;
     H={phase:"lobby",p:[{name:myName,token,money:START,conn:null,on:true,av:look[0],hat:look[1]}],w:[],watch:"",mode:"simple",size:3,round:-1,total:0,rounds:6,insider:-1,deck:[],ev:"",end:0,price:0,lead:-1};
     beats=[setInterval(hostTick,100),setInterval(hostPing,3000)]; leave=closeRoom; sync();
+    for(const b of Object.keys(BROKERS)) relayHost(b,room);
   });
   p.on("connection",c=>wire(c)); revive(p);
   p.on("error",e=>{
@@ -109,6 +112,87 @@ async function dial(b,sub,onMsg){
     c.on("error",()=>{});
   });
   return c;
+}
+/* ===== Запасний шлях для гравців =====
+   Якщо роутер або VPN не дає з'єднатися напряму, гравець і хост листуються через ті самі MQTT-сервери.
+   Сервери публічні, тому все зашифровано: знайомство ключем кімнати, далі окремим ключем для кожного гравця,
+   щоб і інші гравці не могли підглянути чужі таємниці. */
+const b64=u=>{let t="";for(const x of new Uint8Array(u))t+=String.fromCharCode(x);return btoa(t)}, unb64=t=>Uint8Array.from(atob(t),x=>x.charCodeAt(0));
+const AES={name:"AES-GCM",length:256}, EC={name:"ECDH",namedCurve:"P-256"}, bytes=t=>new TextEncoder().encode(t);
+async function shut(k,m,way){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  return b64(iv)+"."+b64(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:bytes(way)},k,bytes(JSON.stringify(m))));
+}
+async function unshut(k,t,way){
+  const [iv,d]=t.split(".").map(unb64);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:bytes(way)},k,d)));
+}
+async function relayRoom(code){
+  const d=await crypto.subtle.digest("SHA-256",bytes("seal:"+KEY+":"+code));
+  return {topic:PREFIX+"r/"+(await digest("relay:"+KEY+":"+code)).slice(0,32),seal:await crypto.subtle.importKey("raw",d,"AES-GCM",false,["encrypt","decrypt"])};
+}
+async function relayPair(){
+  const p=await crypto.subtle.generateKey(EC,false,["deriveKey"]);
+  return {pub:b64(await crypto.subtle.exportKey("raw",p.publicKey)),
+    async with(k){return crypto.subtle.deriveKey({name:"ECDH",public:await crypto.subtle.importKey("raw",unb64(k),EC,false,[])},p.privateKey,AES,false,["encrypt","decrypt"])}};
+}
+// Поводиться як з'єднання PeerJS: on, send, open, close
+function pipe(){
+  const f={}; let k=null, put=null, out="", inn="", sent=0, got=0, q=Promise.resolve(), r=Promise.resolve();
+  const w={open:false,seen:Date.now(),on(e,h){f[e]=h},
+    start(key,o,i,publish){k=key;out=o;inn=i;put=publish;w.open=true;if(f.open)f.open()},
+    send(m){if(!w.open)return;const n=++sent;q=q.then(async()=>put(await shut(k,{n,m},out))).catch(()=>{})},
+    // Черга зберігає порядок, а лічильник відкидає повтори
+    take(t){r=r.then(async()=>{const x=await unshut(k,t,inn);if(!w.open||x.n<=got)return;got=x.n;w.seen=Date.now();if(x.m.t==="end")w.shut();else if(f.data)f.data(x.m)}).catch(()=>{})},
+    shut(){if(!w.open)return;w.open=false;if(f.close)f.close()},
+    close(){w.send({t:"end"});w.shut();q.then(()=>w.done&&w.done())}};
+  return w;
+}
+async function relayHost(b,code){
+  const mine=H, {topic,seal}=await relayRoom(code), who=new Map(); let c=null;
+  const hear=async m=>{
+    if(!m||typeof m.id!=="string"||m.id.length>24) return;
+    const old=who.get(m.id);
+    if(typeof m.d==="string"){if(old&&old.w)old.w.take(m.d);return}
+    if(typeof m.h!=="string") return;
+    if(old){if(old.hi)c.publish(topic+"/"+m.id,old.hi);return}
+    const x={}; who.set(m.id,x);
+    try{
+      const k=(await unshut(seal,m.h,"hi")).k, me=await relayPair(), key=await me.with(k), hi=JSON.stringify({h:await shut(seal,{k:me.pub},"yo"+m.id)});
+      const w=pipe(); wire(w); w.start(key,"h","g",d=>c.publish(topic+"/"+m.id,JSON.stringify({d})));
+      x.w=w; x.hi=hi; c.publish(topic+"/"+m.id,hi);
+    }catch(e){who.delete(m.id)}
+    for(const [id,y] of who) if(y.w&&Date.now()-y.w.seen>40000) who.delete(id);
+  };
+  while(H===mine&&!c){
+    try{c=await dial(b,topic+"/h",hear)}catch(e){await new Promise(ok=>setTimeout(ok,10000))}
+  }
+  if(!c) return;
+  if(H!==mine) c.end(true); else relays.push(c);
+}
+function relayJoin(code){
+  const w=pipe(), all=[], id=rand(20); let over=false, won=null, t=0;
+  w.done=()=>{over=true;clearInterval(t);setTimeout(()=>all.forEach(c=>c.end(true)),300)};
+  (async()=>{
+    const {topic,seal}=await relayRoom(code), me=await relayPair(), hi=JSON.stringify({id,h:await shut(seal,{k:me.pub},"hi")});
+    for(const b of Object.keys(BROKERS)){
+      let c=null, early=[];
+      const hear=async m=>{
+        if(over||!m) return;
+        if(typeof m.d==="string"){if(won===c&&c){w.open?w.take(m.d):early.push(m.d)}return}
+        if(won||typeof m.h!=="string") return;
+        won=c;
+        try{
+          const key=await me.with((await unshut(seal,m.h,"yo"+id)).k); if(over) return;
+          clearInterval(t); w.start(key,"g","h",d=>c.publish(topic+"/h",JSON.stringify({id,d}))); early.forEach(w.take);
+          all.forEach(x=>{if(x!==c)x.end(true)});
+        }catch(e){won=null}
+      };
+      dial(b,topic+"/"+id,hear).then(x=>{if(over||won)return x.end(true);c=x;all.push(x);x.publish(topic+"/h",hi)}).catch(()=>{});
+    }
+    if(!over) t=setInterval(()=>{if(!won)all.forEach(c=>c.publish(topic+"/h",hi))},3000);
+  })().catch(()=>{});
+  return w;
 }
 let opening=false, airAt=0, crowdAt=0, crowdN=0;
 async function openWatch(){
@@ -421,32 +505,38 @@ let fan=null;
 /* ===== Гість ===== */
 function joinRoom(code){
   if(code.length===6) return watchRoom(code);
-  room=code; net("connecting"); let stopped=false, lastSeen=0, retry=null;
+  room=code; net("connecting"); let stopped=false, lastSeen=Date.now(), retry=null, relay=false, got=false, tries=0;
   const fail=t=>{
-    if(stopped) return; stopped=true; clearInterval(watch); clearTimeout(retry); const p=peer;
-    if(link&&link.open) link.send({t:"leave"}); setTimeout(()=>p.destroy(),400);
+    if(stopped) return; stopped=true; clearInterval(watch); clearTimeout(retry); const p=peer, c=link;
+    if(c&&c.open) c.send({t:"leave"}); setTimeout(()=>{if(c)c.close();p.destroy()},400);
     link=null;V=null;leave=null;key="";net("");home(t);
   };
   leave=()=>fail("");
   const again=()=>{if(stopped||retry)return;net("lost");retry=setTimeout(()=>{retry=null;connect()},2500)};
+  // Спроба не вдалася: пробуємо інший шлях, напряму або через сервер
+  const miss=()=>{
+    if(stopped||retry) return; tries++; relay=!relay; lastSeen=Date.now();
+    if(V) again(); else if(tries>=2) fail("eHost"); else connect();
+  };
   function connect(){
     if(stopped) return;
-    if(peer.disconnected){try{peer.reconnect()}catch(e){} return again()}
-    const old=link, c=link=peer.connect(ROOMS+room,{reliable:true}); lastSeen=Date.now();
+    if(!relay&&!peer.open){if(peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){} relay=true}
+    const old=link, c=link=relay?relayJoin(room):peer.connect(ROOMS+room,{reliable:true}); lastSeen=Date.now(); got=false;
     if(old) old.close();
     c.on("open",()=>c.send({t:"join",name:myName,token,av:look[0],hat:look[1]}));
     c.on("data",m=>{
-      if(c!==link||!m) return; lastSeen=Date.now();
+      if(c!==link||!m) return; lastSeen=Date.now(); got=true;
       if(m.t==="view"){net("");render(m.v)} else if(m.t==="ping") c.send({t:"pong"}); else if(m.t==="no") fail(m.text); else if(m.t==="bye"){room=asked="";fail("byeHost")} else incoming(m);
     });
     c.on("close",()=>{if(c===link)again()});
+    c.on("error",()=>{if(c===link&&!got)miss()});
   }
-  peer=new Peer(); let first=true;
-  peer.on("open",()=>{if(first){first=false;connect()}});
-  peer.on("error",e=>{if(stopped)return; if(!V) fail(e.type==="peer-unavailable"?"eNoRoom":"eNet"); else again()});
+  peer=new Peer(ICE); let first=true;
+  peer.on("open",()=>{if(first){first=false;if(!link)connect()}});
+  peer.on("error",e=>{if(stopped||relay)return; if(!V&&e.type==="peer-unavailable") fail("eNoRoom"); else if(!got||!link.open) miss()});
   const watch=setInterval(()=>{
-    if(!link||Date.now()-lastSeen<15000) return;
-    if(!V) fail("eHost"); else{lastSeen=Date.now();again()}
+    if(retry||Date.now()-lastSeen<(got?15000:relay?15000:7000)) return;
+    if(got) again(); else miss();
   },1000);
 }
 function send(m){
